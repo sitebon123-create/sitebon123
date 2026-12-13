@@ -1,0 +1,989 @@
+import type { Language } from '../types/database';
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface TranslationDictionary {
+  meta: {
+    siteTitle: string;
+    siteTagline: string;
+  };
+  nav: {
+    home: string;
+    products: string;
+    contact: string;
+    admin: string;
+    orderTelegram: string;
+    browseCatalog: string;
+    openMenu: string;
+    closeMenu: string;
+    switchLanguage: string;
+  };
+  previewNotice: {
+    label: string;
+    description: string;
+  };
+  hero: {
+    eyebrow: string;
+    headline: string;
+    subheadline: string;
+    searchPlaceholder: string;
+    searchButton: string;
+    primaryCta: string;
+    secondaryCta: string;
+    trustItems: { label: string; value: string }[];
+  };
+  home: {
+    categoriesTitle: string;
+    categoriesSubtitle: string;
+    viewAllCategories: string;
+    itemsCount: string;
+    featuredTitle: string;
+    featuredSubtitle: string;
+    bestSellersTitle: string;
+    bestSellersSubtitle: string;
+    latestTitle: string;
+    latestSubtitle: string;
+    viewAllProducts: string;
+    whyTitle: string;
+    whySubtitle: string;
+    whyCards: {
+      title: string;
+      description: string;
+    }[];
+    faqTitle: string;
+    faqSubtitle: string;
+    faqs: FaqItem[];
+    ctaBannerTitle: string;
+    ctaBannerSubtitle: string;
+    ctaBannerButton: string;
+  };
+  catalog: {
+    pageTitle: string;
+    pageSubtitle: string;
+    allCategories: string;
+    searchPlaceholder: string;
+    sortLabel: string;
+    sortFeatured: string;
+    sortPopular: string;
+    sortPriceAsc: string;
+    sortPriceDesc: string;
+    sortLatest: string;
+    resultsCount: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    resetFilters: string;
+    errorTitle: string;
+    retry: string;
+    stockInStock: string;
+    stockLimited: string;
+    stockOutOfStock: string;
+    viewDetails: string;
+    orderNow: string;
+    startingFrom: string;
+    savePercent: string;
+    featuredLabel: string;
+    previousPage: string;
+    nextPage: string;
+    pageOf: string;
+  };
+  productDetail: {
+    backToCatalog: string;
+    notFoundTitle: string;
+    notFoundDescription: string;
+    selectDuration: string;
+    quantity: string;
+    totalPrice: string;
+    availability: string;
+    productIdLabel: string;
+    fulfillmentLabel: string;
+    fulfillmentValue: string;
+    featuresTitle: string;
+    orderViaTelegram: string;
+    outOfStockButton: string;
+    manualOrderNotice: string;
+    previewMessageToggle: string;
+    hideMessageToggle: string;
+    copyMessage: string;
+    copiedMessage: string;
+    relatedTitle: string;
+    howItWorksTitle: string;
+    howItWorksSteps: string[];
+  };
+  contact: {
+    pageTitle: string;
+    pageSubtitle: string;
+    telegramCardTitle: string;
+    telegramCardDescription: string;
+    telegramButton: string;
+    supportHoursTitle: string;
+    responseTimeLabel: string;
+    responseTimeValue: string;
+    orderProcessTitle: string;
+    orderProcessSubtitle: string;
+    steps: {
+      title: string;
+      description: string;
+    }[];
+    faqTitle: string;
+  };
+  footer: {
+    description: string;
+    marketplaceHeading: string;
+    categoriesHeading: string;
+    supportHeading: string;
+    officialTelegram: string;
+    rightsReserved: string;
+    manualFulfillmentNote: string;
+  };
+  admin: {
+    title: string;
+    subtitle: string;
+    backToStore: string;
+    signOut: string;
+    loginTitle: string;
+    loginSubtitle: string;
+    emailLabel: string;
+    passwordLabel: string;
+    signInButton: string;
+    signingIn: string;
+    noPublicRegistration: string;
+    unauthorizedTitle: string;
+    unauthorizedDescription: string;
+    notConfiguredTitle: string;
+    notConfiguredDescription: string;
+    openPreviewMode: string;
+    exitPreviewMode: string;
+    previewBannerTitle: string;
+    previewBannerText: string;
+    tabs: {
+      overview: string;
+      products: string;
+      categories: string;
+      orders: string;
+      customers: string;
+      settings: string;
+    };
+    metrics: {
+      totalProducts: string;
+      activeCategories: string;
+      recordedOrders: string;
+      registeredCustomers: string;
+    };
+    overview: {
+      dataSourceLabel: string;
+      liveSupabase: string;
+      localPreview: string;
+      fulfillmentModeLabel: string;
+      fulfillmentModeValue: string;
+      roadmapTitle: string;
+      roadmapSubtitle: string;
+      roadmapItems: { name: string; status: string }[];
+    };
+    products: {
+      heading: string;
+      addButton: string;
+      searchPlaceholder: string;
+      colProduct: string;
+      colCategory: string;
+      colPrice: string;
+      colDuration: string;
+      colStock: string;
+      colStatus: string;
+      colActions: string;
+      active: string;
+      hidden: string;
+      empty: string;
+      modalTitle: string;
+      editModalTitle: string;
+      saveProduct: string;
+      updateProduct: string;
+      cancel: string;
+      editAction: string;
+      deleteAction: string;
+      deleteConfirmTitle: string;
+      deleteConfirmMessage: string;
+      confirmDelete: string;
+      readOnlyNotice: string;
+      uploadImage: string;
+      replaceImage: string;
+      removeImage: string;
+      uploadingImage: string;
+    };
+    categories: {
+      heading: string;
+      addButton: string;
+      editModalTitle: string;
+      createModalTitle: string;
+      saveCategory: string;
+      colNameEn: string;
+      colNameAr: string;
+      colSlug: string;
+      colOrder: string;
+      colStatus: string;
+      colActions: string;
+      deleteConfirmTitle: string;
+      deleteConfirmMessage: string;
+      empty: string;
+    };
+    orders: {
+      heading: string;
+      subtitle: string;
+      emptyTitle: string;
+      emptyDescription: string;
+      colOrderNumber: string;
+      colCustomer: string;
+      colChannel: string;
+      colPayment: string;
+      colTotal: string;
+      colStatus: string;
+      colDate: string;
+    };
+    customers: {
+      heading: string;
+      subtitle: string;
+      emptyTitle: string;
+      emptyDescription: string;
+      colName: string;
+      colTelegram: string;
+      colEmail: string;
+      colLanguage: string;
+      colCreated: string;
+    };
+    settings: {
+      heading: string;
+      subtitle: string;
+      storeName: string;
+      telegramHandle: string;
+      announcementEn: string;
+      announcementAr: string;
+      currency: string;
+      defaultLanguage: string;
+      saveSettings: string;
+      savedNotice: string;
+      futureFlagsTitle: string;
+      usdtFlag: string;
+      autoDeliveryFlag: string;
+      plannedLabel: string;
+    };
+    connection: {
+      testButton: string;
+      testing: string;
+      connected: string;
+      failed: string;
+    };
+  };
+}
+
+export const translations: Record<Language, TranslationDictionary> = {
+  en: {
+    meta: {
+      siteTitle: 'BuraqFlow — Digital Products & Subscriptions',
+      siteTagline: 'Verified Digital Licenses & Subscriptions',
+    },
+    nav: {
+      home: 'Home',
+      products: 'Catalog',
+      contact: 'Contact',
+      admin: 'Admin',
+      orderTelegram: 'Order on Telegram',
+      browseCatalog: 'Browse Catalog',
+      openMenu: 'Open menu',
+      closeMenu: 'Close menu',
+      switchLanguage: 'العربية',
+    },
+    previewNotice: {
+      label: 'Local Preview Catalog',
+      description:
+        'Supabase environment variables are not configured. Displaying local preview data — connect Supabase to load live inventory.',
+    },
+    hero: {
+      eyebrow: 'Digital Subscriptions Marketplace',
+      headline: 'Premium digital tools and verified subscriptions, delivered cleanly.',
+      subheadline:
+        'Curated AI assistants, creative suites, video production plans, and cloud workspaces with transparent durations and direct fulfillment through our official Telegram desk.',
+      searchPlaceholder: 'Search AI tools, Adobe, CapCut, Notion, cloud storage...',
+      searchButton: 'Search',
+      primaryCta: 'Explore Catalog',
+      secondaryCta: 'Contact @BURAQFLOW',
+      trustItems: [
+        { label: 'Fulfillment Channel', value: 'Official @BURAQFLOW' },
+        { label: 'Catalog Coverage', value: '5 Core Categories' },
+        { label: 'Subscription Terms', value: '1 to 12 Months' },
+        { label: 'Support Languages', value: 'English & Arabic' },
+      ],
+    },
+    home: {
+      categoriesTitle: 'Shop by Category',
+      categoriesSubtitle: 'Structured across five core digital toolsets for creators, engineers, and teams.',
+      viewAllCategories: 'View full catalog',
+      itemsCount: 'items',
+      featuredTitle: 'Featured Subscriptions',
+      featuredSubtitle: 'Hand-selected plans offering the strongest value across creative and AI workflows.',
+      bestSellersTitle: 'Best-Selling Plans',
+      bestSellersSubtitle: 'Most requested subscriptions ordered by individuals and studios.',
+      latestTitle: 'Latest Additions',
+      latestSubtitle: 'Newly added digital licenses and updated duration tiers.',
+      viewAllProducts: 'View all products',
+      whyTitle: 'Why Professionals Choose BuraqFlow',
+      whySubtitle: 'Direct, verifiable digital fulfillment without hidden fees or opaque third-party resellers.',
+      whyCards: [
+        {
+          title: 'Verified Account Activation',
+          description:
+            'Every license and subscription is provisioned cleanly with clear instructions for personal email upgrades or private access.',
+        },
+        {
+          title: 'Direct Telegram Fulfillment',
+          description:
+            'Communicate directly with our official desk at @BURAQFLOW to confirm stock, duration, and activation status in real time.',
+        },
+        {
+          title: 'Transparent Duration Pricing',
+          description:
+            'Compare 1-month, quarterly, and annual tiers upfront before initiating your order — zero surprise renewal charges.',
+        },
+        {
+          title: 'Full-Term Coverage',
+          description:
+            'Active warranty support throughout your selected subscription window with responsive bilingual assistance.',
+        },
+      ],
+      faqTitle: 'Frequently Asked Questions',
+      faqSubtitle: 'Clear answers on how ordering, activation, and support work on BuraqFlow.',
+      faqs: [
+        {
+          question: 'How do I place an order on BuraqFlow?',
+          answer:
+            'Select your product, choose your preferred subscription duration and quantity, then click Order via Telegram. This opens a pre-filled draft message to our official account @BURAQFLOW. Send the message manually to confirm availability and complete your order.',
+        },
+        {
+          question: 'Are orders paid or delivered automatically on the website?',
+          answer:
+            'No. During our current phase, all orders are confirmed and fulfilled manually through our official Telegram desk (@BURAQFLOW). Clicking the order button prepares your message without recording or charging a payment automatically.',
+        },
+        {
+          question: 'How long does subscription activation take?',
+          answer:
+            'Most orders are confirmed and activated within 10 to 30 minutes during support hours (09:00 – 23:00 UTC daily).',
+        },
+        {
+          question: 'Do subscriptions work on my personal account?',
+          answer:
+            'Many plans such as Creative Cloud, Canva Pro, Microsoft 365, and cloud storage upgrades activate directly on your personal email. Private-account plans are clearly labeled on each product page.',
+        },
+        {
+          question: 'What happens if I need assistance during my subscription term?',
+          answer:
+            'Reach out anytime to @BURAQFLOW on Telegram with your order details. Every active plan includes full-term support and replacement coverage when applicable.',
+        },
+      ],
+      ctaBannerTitle: 'Need a custom team plan or volume licensing?',
+      ctaBannerSubtitle:
+        'Message our fulfillment desk directly on Telegram for multi-seat pricing, annual renewals, or custom software requests.',
+      ctaBannerButton: 'Message @BURAQFLOW',
+    },
+    catalog: {
+      pageTitle: 'Digital Catalog',
+      pageSubtitle: 'Browse verified subscriptions, creative suites, and productivity licenses.',
+      allCategories: 'All Categories',
+      searchPlaceholder: 'Search by product name, SKU, or category...',
+      sortLabel: 'Sort by',
+      sortFeatured: 'Featured',
+      sortPopular: 'Most Popular',
+      sortPriceAsc: 'Price: Low to High',
+      sortPriceDesc: 'Price: High to Low',
+      sortLatest: 'Latest Added',
+      resultsCount: 'products',
+      emptyTitle: 'No matching products found',
+      emptyDescription: 'Try clearing your search term or selecting a different category filter.',
+      resetFilters: 'Reset filters',
+      errorTitle: 'Unable to load catalog',
+      retry: 'Try again',
+      stockInStock: 'In Stock',
+      stockLimited: 'Limited Stock',
+      stockOutOfStock: 'Out of Stock',
+      viewDetails: 'Details',
+      orderNow: 'Order',
+      startingFrom: 'From',
+      savePercent: 'Save',
+      featuredLabel: 'Featured',
+      previousPage: 'Previous',
+      nextPage: 'Next',
+      pageOf: 'Page',
+    },
+    productDetail: {
+      backToCatalog: 'Back to catalog',
+      notFoundTitle: 'Product not found',
+      notFoundDescription: 'This product may have been removed or is currently unavailable.',
+      selectDuration: 'Subscription Duration',
+      quantity: 'Quantity',
+      totalPrice: 'Displayed Total',
+      availability: 'Availability',
+      productIdLabel: 'Product ID',
+      fulfillmentLabel: 'Fulfillment',
+      fulfillmentValue: 'Manual via Official Telegram (@BURAQFLOW)',
+      featuresTitle: 'Included in This Plan',
+      orderViaTelegram: 'Order via Telegram',
+      outOfStockButton: 'Currently Out of Stock',
+      manualOrderNotice:
+        'Opens Telegram with a pre-filled draft message. You must manually send the message to @BURAQFLOW to request fulfillment. No payment is processed on this site.',
+      previewMessageToggle: 'Preview prepared Telegram message',
+      hideMessageToggle: 'Hide message preview',
+      copyMessage: 'Copy message',
+      copiedMessage: 'Copied',
+      relatedTitle: 'Related Subscriptions',
+      howItWorksTitle: 'Manual Order Process',
+      howItWorksSteps: [
+        'Choose your duration and quantity above, then open the prepared Telegram draft.',
+        'Send the message manually to @BURAQFLOW to confirm live stock and payment instructions.',
+        'Receive your verified activation or credentials directly in the Telegram thread.',
+      ],
+    },
+    contact: {
+      pageTitle: 'Contact & Support',
+      pageSubtitle: 'Direct communication with the BuraqFlow fulfillment and customer support team.',
+      telegramCardTitle: 'Official Telegram Desk',
+      telegramCardDescription:
+        'All orders, stock confirmations, activation follow-ups, and custom requests are handled exclusively through our verified Telegram handle @BURAQFLOW.',
+      telegramButton: 'Open @BURAQFLOW on Telegram',
+      supportHoursTitle: 'Support Schedule',
+      responseTimeLabel: 'Typical Response',
+      responseTimeValue: '10 – 30 minutes during active hours',
+      orderProcessTitle: 'How Ordering Works',
+      orderProcessSubtitle: 'Simple, transparent manual fulfillment from selection to activation.',
+      steps: [
+        {
+          title: '01. Select Your Product',
+          description: 'Browse the catalog and pick the subscription duration and quantity that match your workflow.',
+        },
+        {
+          title: '02. Send the Draft on Telegram',
+          description: 'Use the Order via Telegram button to open @BURAQFLOW with your exact product details pre-filled, then send it manually.',
+        },
+        {
+          title: '03. Verify & Activate',
+          description: 'Our team confirms availability, shares payment steps, and delivers your activation directly in Telegram.',
+        },
+      ],
+      faqTitle: 'Support FAQ',
+    },
+    footer: {
+      description:
+        'Curated digital products, AI workspaces, and creative software subscriptions backed by direct bilingual fulfillment.',
+      marketplaceHeading: 'Marketplace',
+      categoriesHeading: 'Categories',
+      supportHeading: 'Support & Channel',
+      officialTelegram: 'Official Telegram',
+      rightsReserved: 'All rights reserved.',
+      manualFulfillmentNote: 'Manual order fulfillment via @BURAQFLOW.',
+    },
+    admin: {
+      title: 'Admin Console',
+      subtitle: 'Catalog, orders, and store configuration',
+      backToStore: 'Storefront',
+      signOut: 'Sign Out',
+      loginTitle: 'Administrator Sign In',
+      loginSubtitle: 'Restricted to authorized BuraqFlow administrators verified via Supabase Auth and Row Level Security.',
+      emailLabel: 'Admin Email',
+      passwordLabel: 'Password',
+      signInButton: 'Sign In to Console',
+      signingIn: 'Verifying credentials...',
+      noPublicRegistration:
+        'Public admin registration is disabled. Administrator accounts must be provisioned directly in Supabase Auth and granted role = admin in public.profiles.',
+      unauthorizedTitle: 'Administrator Access Required',
+      unauthorizedDescription:
+        'Your account is signed in, but does not hold the verified admin role in public.profiles. Access is blocked by Row Level Security.',
+      notConfiguredTitle: 'Supabase Connection Required for Live Admin Access',
+      notConfiguredDescription:
+        'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and execute the SQL migrations to enable live administrator authentication and database mutations.',
+      openPreviewMode: 'Inspect Admin Layout (Read-Only Preview)',
+      exitPreviewMode: 'Exit Read-Only Preview',
+      previewBannerTitle: 'Read-Only Preview Mode',
+      previewBannerText:
+        'No Supabase backend is connected. Authentication and write operations are disabled until live credentials are configured.',
+      tabs: {
+        overview: 'Overview',
+        products: 'Products',
+        categories: 'Categories',
+        orders: 'Orders',
+        customers: 'Customers',
+        settings: 'Settings',
+      },
+      metrics: {
+        totalProducts: 'Catalog Products',
+        activeCategories: 'Active Categories',
+        recordedOrders: 'Database Orders',
+        registeredCustomers: 'Customers',
+      },
+      overview: {
+        dataSourceLabel: 'Active Data Source',
+        liveSupabase: 'Live Supabase PostgreSQL',
+        localPreview: 'Local Preview Dataset (Read-Only)',
+        fulfillmentModeLabel: 'Fulfillment Mode',
+        fulfillmentModeValue: 'Manual via Telegram (@BURAQFLOW)',
+        roadmapTitle: 'Future-Ready Architecture Modules',
+        roadmapSubtitle: 'Database schema columns and service boundaries prepared for upcoming phases.',
+        roadmapItems: [
+          { name: 'Direct USDT / Binance BEP20 Verification', status: 'Schema Ready' },
+          { name: 'Automated Digital Inventory & Key Vault', status: 'Schema Ready' },
+          { name: 'Telegram Bot Order Notifications', status: 'Planned Phase' },
+          { name: 'Customer Accounts & Order History Portal', status: 'RLS Prepared' },
+          { name: 'Distributor API Fulfillment Hooks', status: 'Schema Ready' },
+        ],
+      },
+      products: {
+        heading: 'Products Catalog',
+        addButton: 'Add Product',
+        searchPlaceholder: 'Filter products...',
+        colProduct: 'Product',
+        colCategory: 'Category',
+        colPrice: 'Price',
+        colDuration: 'Duration',
+        colStock: 'Availability',
+        colStatus: 'Visibility',
+        colActions: 'Actions',
+        active: 'Active',
+        hidden: 'Hidden',
+        empty: 'No products found in catalog.',
+        modalTitle: 'Create Product',
+        editModalTitle: 'Edit Product',
+        saveProduct: 'Save Product',
+        updateProduct: 'Update Product',
+        cancel: 'Cancel',
+        editAction: 'Edit',
+        deleteAction: 'Delete',
+        deleteConfirmTitle: 'Delete Product',
+        deleteConfirmMessage:
+          'Are you sure you want to permanently delete this product and any uploaded product-images asset?',
+        confirmDelete: 'Delete Permanently',
+        readOnlyNotice: 'Connect Supabase and sign in as an admin to create, edit, or delete products.',
+        uploadImage: 'Upload Image',
+        replaceImage: 'Replace Image',
+        removeImage: 'Remove',
+        uploadingImage: 'Uploading to product-images...',
+      },
+      categories: {
+        heading: 'Product Categories',
+        addButton: 'Add Category',
+        createModalTitle: 'Create Category',
+        editModalTitle: 'Edit Category',
+        saveCategory: 'Save Category',
+        colNameEn: 'English Name',
+        colNameAr: 'Arabic Name',
+        colSlug: 'Slug',
+        colOrder: 'Order',
+        colStatus: 'Status',
+        colActions: 'Actions',
+        deleteConfirmTitle: 'Delete Category',
+        deleteConfirmMessage:
+          'Delete this category? Categories assigned to existing products cannot be deleted until products are reassigned.',
+        empty: 'No categories found.',
+      },
+      orders: {
+        heading: 'Orders Ledger',
+        subtitle: 'Structured for manual Telegram fulfillment and future automated USDT / BEP20 order workflows.',
+        emptyTitle: 'No database orders recorded yet',
+        emptyDescription:
+          'Initial storefront orders are sent directly by customers on Telegram (@BURAQFLOW) and are not auto-recorded until the backend order workflow phase is enabled.',
+        colOrderNumber: 'Order #',
+        colCustomer: 'Telegram / Customer',
+        colChannel: 'Channel',
+        colPayment: 'Payment',
+        colTotal: 'Total',
+        colStatus: 'Status',
+        colDate: 'Created',
+      },
+      customers: {
+        heading: 'Customers Directory',
+        subtitle: 'Prepared for CRM tracking and future authenticated customer accounts.',
+        emptyTitle: 'No customers recorded yet',
+        emptyDescription:
+          'Customer profiles will populate here once orders or customer accounts are stored in Supabase.',
+        colName: 'Full Name',
+        colTelegram: 'Telegram',
+        colEmail: 'Email',
+        colLanguage: 'Language',
+        colCreated: 'Joined',
+      },
+      settings: {
+        heading: 'Store Configuration',
+        subtitle: 'Manage storefront identity, announcement copy, and channel settings.',
+        storeName: 'Store Name',
+        telegramHandle: 'Official Telegram Handle',
+        announcementEn: 'Announcement Bar (English)',
+        announcementAr: 'Announcement Bar (Arabic)',
+        currency: 'Default Currency',
+        defaultLanguage: 'Default Language',
+        saveSettings: 'Save Settings',
+        savedNotice: 'Settings saved to Supabase.',
+        futureFlagsTitle: 'Future Automation Flags',
+        usdtFlag: 'USDT / BEP20 Direct Payment Verification',
+        autoDeliveryFlag: 'Automated Digital Inventory Delivery',
+        plannedLabel: 'Not enabled in initial phase',
+      },
+      connection: {
+        testButton: 'Test Live Connection',
+        testing: 'Testing connection...',
+        connected: 'Connected to Supabase',
+        failed: 'Connection failed',
+      },
+    },
+  },
+  ar: {
+    meta: {
+      siteTitle: 'BuraqFlow — المنتجات والاشتراكات الرقمية المتميزة',
+      siteTagline: 'تراخيص واشتراكات رقمية موثقة',
+    },
+    nav: {
+      home: 'الرئيسية',
+      products: 'المنتجات',
+      contact: 'تواصل معنا',
+      admin: 'الإدارة',
+      orderTelegram: 'اطلب عبر تيليجرام',
+      browseCatalog: 'تصفح المنتجات',
+      openMenu: 'فتح القائمة',
+      closeMenu: 'إغلاق القائمة',
+      switchLanguage: 'English',
+    },
+    previewNotice: {
+      label: 'بيانات معاينة محلية',
+      description:
+        'متغيرات Supabase غير مُعدّة حالياً. يتم عرض بيانات معاينة محلية — اربط قاعدة بيانات Supabase لتحميل المخزون الفعلي.',
+    },
+    hero: {
+      eyebrow: 'متجر الاشتراكات والمنتجات الرقمية',
+      headline: 'أدوات رقمية احترافية واشتراكات موثقة بتجربة تسليم سلسة.',
+      subheadline:
+        'مجموعة مختارة من أدوات الذكاء الاصطناعي، وبرامج التصميم، ومونتاج الفيديو، ومساحات الإنتاجية السحابية بمدد شفافة وتنفيذ مباشر عبر حساب تيليجرام الرسمي.',
+      searchPlaceholder: 'ابحث عن أدوات الذكاء الاصطناعي، Adobe، CapCut، Notion...',
+      searchButton: 'بحث',
+      primaryCta: 'استكشف الكتالوج',
+      secondaryCta: 'تواصل عبر @BURAQFLOW',
+      trustItems: [
+        { label: 'قناة التنفيذ الرسمية', value: 'حساب @BURAQFLOW' },
+        { label: 'تغطية الأقسام', value: '5 أقسام رئيسية' },
+        { label: 'مدد الاشتراك', value: 'من شهر حتى 12 شهراً' },
+        { label: 'لغات الدعم', value: 'العربية والإنجليزية' },
+      ],
+    },
+    home: {
+      categoriesTitle: 'تسوق حسب القسم',
+      categoriesSubtitle: 'منظمة عبر خمس فئات رقمية أساسية للمبدعين والمطورين وفرق العمل.',
+      viewAllCategories: 'عرض جميع المنتجات',
+      itemsCount: 'منتج',
+      featuredTitle: 'الاشتراكات المميزة',
+      featuredSubtitle: 'باقات مختارة بعناية تمنحك أعلى قيمة لأعمال التصميم والذكاء الاصطناعي.',
+      bestSellersTitle: 'الأكثر مبيعاً',
+      bestSellersSubtitle: 'الاشتراكات الأكثر طلباً من قبل الأفراد والاستوديوهات.',
+      latestTitle: 'أحدث الإضافات',
+      latestSubtitle: 'تراخيص رقمية مضافة حديثاً وخيارات مدد اشتراك محدثة.',
+      viewAllProducts: 'عرض كافة المنتجات',
+      whyTitle: 'لماذا يختار المحترفون BuraqFlow',
+      whySubtitle: 'تسليم رقمي مباشر وموثوق بدون رسوم مخفية أو وسطاء غير معروفين.',
+      whyCards: [
+        {
+          title: 'تفعيل موثوق ونظيف',
+          description:
+            'يتم توفير كل ترخيص واشتراك بتعليمات واضحة سواء عبر الترقية على بريدك الشخصي أو عبر حساب خاص مخصص.',
+        },
+        {
+          title: 'تنفيذ مباشر عبر تيليجرام',
+          description:
+            'تواصل مباشرة مع مكتب التنفيذ الرسمي @BURAQFLOW لتأكيد التوفر والمدة وحالة التفعيل بشكل فوري.',
+        },
+        {
+          title: 'تسعير شفاف حسب المدة',
+          description:
+            'قارن بوضوح بين الباقات الشهرية والربع سنوية والسنوية قبل بدء الطلب دون أي تجديد تلقائي مفاجئ.',
+        },
+        {
+          title: 'ضمان طوال مدة الاشتراك',
+          description:
+            'دعم مستمر وضمان فعّال طوال مدة الباقة المختارة مع خدمة عملاء سريعة باللغتين العربية والإنجليزية.',
+        },
+      ],
+      faqTitle: 'الأسئلة الشائعة',
+      faqSubtitle: 'إجابات واضحة حول آلية الطلب والتفعيل والدعم الفني في BuraqFlow.',
+      faqs: [
+        {
+          question: 'كيف أطلب منتجاً من متجر BuraqFlow؟',
+          answer:
+            'اختر المنتج المطلوب وحدد مدة الاشتراك والكمية، ثم اضغط على زر «اطلب عبر تيليجرام». سيتم فتح محادثة مع الحساب الرسمي @BURAQFLOW برسالة جاهزة تتضمن تفاصيل طلبك لتقوم بإرسالها يدوياً وتأكيد التوفر.',
+        },
+        {
+          question: 'هل يتم الدفع أو التسليم تلقائياً داخل الموقع؟',
+          answer:
+            'لا. في المرحلة الحالية يتم تأكيد الطلبات وتنفيذها يدوياً عبر حسابنا الرسمي على تيليجرام (@BURAQFLOW). الضغط على زر الطلب يجهّز الرسالة فقط ولا يقوم بخصم أي مبلغ أو تسجيل طلب تلقائياً.',
+        },
+        {
+          question: 'كم يستغرق تفعيل الاشتراك بعد التأكيد؟',
+          answer:
+            'يتم تأكيد وتفعيل أغلب الطلبات خلال 10 إلى 30 دقيقة أثناء ساعات العمل اليومية (من 09:00 صباحاً حتى 11:00 مساءً بتوقيت UTC).',
+        },
+        {
+          question: 'هل تعمل الاشتراكات على حسابي الشخصي؟',
+          answer:
+            'العديد من الباقات مثل Adobe Creative Cloud و Canva Pro و Microsoft 365 وترقيات التخزين السحابي تُفعّل مباشرة على بريدك الإلكتروني الشخصي، كما نوضح نوع التفعيل بدقة في صفحة كل منتج.',
+        },
+        {
+          question: 'ماذا أفعل إذا واجهت مشكلة أثناء مدة الاشتراك؟',
+          answer:
+            'تواصل معنا في أي وقت عبر @BURAQFLOW على تيليجرام مع تفاصيل طلبك، حيث يشمل كل اشتراك نشط دعماً فنياً وضماناً طوال المدة المحددة.',
+        },
+      ],
+      ctaBannerTitle: 'هل تحتاج باقات لفرق العمل أو طلبات خاصة؟',
+      ctaBannerSubtitle:
+        'راسل فريق التنفيذ مباشرة على تيليجرام للحصول على تسعير خاص للمقاعد المتعددة أو التجديدات السنوية أو البرامج غير المدرجة.',
+      ctaBannerButton: 'تواصل مع @BURAQFLOW',
+    },
+    catalog: {
+      pageTitle: 'كتالوج المنتجات الرقمية',
+      pageSubtitle: 'تصفح الاشتراكات الموثقة وبرامج التصميم وأدوات الذكاء الاصطناعي والإنتاجية.',
+      allCategories: 'جميع الأقسام',
+      searchPlaceholder: 'ابحث باسم المنتج أو الرمز أو القسم...',
+      sortLabel: 'ترتيب حسب',
+      sortFeatured: 'المميزة',
+      sortPopular: 'الأكثر طلباً',
+      sortPriceAsc: 'السعر: من الأقل إلى الأعلى',
+      sortPriceDesc: 'السعر: من الأعلى إلى الأقل',
+      sortLatest: 'الأحدث إضافة',
+      resultsCount: 'منتج',
+      emptyTitle: 'لا توجد منتجات مطابقة',
+      emptyDescription: 'جرّب تعديل عبارة البحث أو اختيار قسم آخر لعرض المنتجات المتاحة.',
+      resetFilters: 'إعادة ضبط الفلاتر',
+      errorTitle: 'تعذر تحميل المنتجات',
+      retry: 'إعادة المحاولة',
+      stockInStock: 'متوفر',
+      stockLimited: 'كمية محدودة',
+      stockOutOfStock: 'غير متوفر',
+      viewDetails: 'التفاصيل',
+      orderNow: 'اطلب',
+      startingFrom: 'ابتداءً من',
+      savePercent: 'وفر',
+      featuredLabel: 'مميز',
+      previousPage: 'السابق',
+      nextPage: 'التالي',
+      pageOf: 'صفحة',
+    },
+    productDetail: {
+      backToCatalog: 'العودة إلى المنتجات',
+      notFoundTitle: 'المنتج غير موجود',
+      notFoundDescription: 'قد يكون هذا المنتج قد أُزيل أو أنه غير متاح حالياً في المتجر.',
+      selectDuration: 'مدة الاشتراك',
+      quantity: 'الكمية',
+      totalPrice: 'الإجمالي المعروض',
+      availability: 'حالة التوفر',
+      productIdLabel: 'معرّف المنتج',
+      fulfillmentLabel: 'طريقة التنفيذ',
+      fulfillmentValue: 'تنفيذ يدوي عبر تيليجرام الرسمي (@BURAQFLOW)',
+      featuresTitle: 'مميزات هذه الباقة',
+      orderViaTelegram: 'اطلب عبر تيليجرام',
+      outOfStockButton: 'غير متوفر حالياً',
+      manualOrderNotice:
+        'يفتح هذا الزر محادثة تيليجرام برسالة جاهزة. يجب إرسال الرسالة يدوياً إلى @BURAQFLOW لتأكيد الطلب، ولا يتم تحصيل أي دفع تلقائي على الموقع.',
+      previewMessageToggle: 'معاينة رسالة الطلب الجاهزة',
+      hideMessageToggle: 'إخفاء معاينة الرسالة',
+      copyMessage: 'نسخ الرسالة',
+      copiedMessage: 'تم النسخ',
+      relatedTitle: 'منتجات ذات صلة',
+      howItWorksTitle: 'خطوات الطلب اليدوي',
+      howItWorksSteps: [
+        'حدد مدة الاشتراك والكمية المناسبة أعلاه ثم افتح مسودة رسالة تيليجرام.',
+        'أرسل الرسالة يدوياً إلى @BURAQFLOW لتأكيد التوفر الفعلي وتعليمات الدفع.',
+        'استلم التفعيل أو بيانات الاشتراك مباشرة داخل نفس المحادثة على تيليجرام.',
+      ],
+    },
+    contact: {
+      pageTitle: 'التواصل والدعم الفني',
+      pageSubtitle: 'تواصل مباشر مع فريق التنفيذ وخدمة العملاء في متجر BuraqFlow.',
+      telegramCardTitle: 'حساب تيليجرام الرسمي',
+      telegramCardDescription:
+        'تُدار جميع الطلبات واستفسارات التوفر ومتابعة التفعيل والطلبات الخاصة حصرياً عبر حسابنا الرسمي الموثق @BURAQFLOW.',
+      telegramButton: 'افتح @BURAQFLOW على تيليجرام',
+      supportHoursTitle: 'ساعات الدعم',
+      responseTimeLabel: 'متوسط وقت الرد',
+      responseTimeValue: 'من 10 إلى 30 دقيقة خلال ساعات العمل',
+      orderProcessTitle: 'آلية إتمام الطلب',
+      orderProcessSubtitle: 'خطوات بسيطة وشفافة من اختيار الباقة وحتى التفعيل الكامل.',
+      steps: [
+        {
+          title: '01. اختر المنتج والمدة',
+          description: 'تصفح الكتالوج وحدد الباقة والمدة والكمية التي تناسب احتياجك بدقة.',
+        },
+        {
+          title: '02. أرسل الرسالة الجاهزة عبر تيليجرام',
+          description: 'اضغط على زر الطلب لفتح محادثة @BURAQFLOW بتفاصيل المنتج مجهزة مسبقاً ثم أرسلها يدوياً.',
+        },
+        {
+          title: '03. التأكيد والتفعيل المباشر',
+          description: 'يؤكد فريقنا التوفر ويشارك تفاصيل الدفع ويسلمك التفعيل مباشرة عبر تيليجرام.',
+        },
+      ],
+      faqTitle: 'الأسئلة المتكررة للدعم',
+    },
+    footer: {
+      description:
+        'متجر متخصص في المنتجات الرقمية وأدوات الذكاء الاصطناعي وبرامج الإبداع بدعم وتنفيذ مباشر باللغتين العربية والإنجليزية.',
+      marketplaceHeading: 'المتجر',
+      categoriesHeading: 'الأقسام',
+      supportHeading: 'الدعم والقناة الرسمية',
+      officialTelegram: 'تيليجرام الرسمي',
+      rightsReserved: 'جميع الحقوق محفوظة.',
+      manualFulfillmentNote: 'التنفيذ اليدوي للطلبات عبر @BURAQFLOW.',
+    },
+    admin: {
+      title: 'لوحة الإدارة',
+      subtitle: 'إدارة الكتالوج والطلبات وإعدادات المتجر',
+      backToStore: 'المتجر',
+      signOut: 'تسجيل الخروج',
+      loginTitle: 'تسجيل دخول المدير',
+      loginSubtitle: 'الوصول محصور بالمدراء المعتمدين عبر Supabase Auth وسياسات أمان الصفوف (RLS).',
+      emailLabel: 'البريد الإلكتروني للمدير',
+      passwordLabel: 'كلمة المرور',
+      signInButton: 'الدخول إلى لوحة الإدارة',
+      signingIn: 'جارٍ التحقق من الصلاحيات...',
+      noPublicRegistration:
+        'التسجيل العام لحسابات الإدارة معطّل. يجب إنشاء حساب المدير مباشرة في Supabase Auth ومنحه الصلاحية role = admin في جدول public.profiles.',
+      unauthorizedTitle: 'صلاحيات المدير مطلوبة',
+      unauthorizedDescription:
+        'تم تسجيل دخول حسابك ولكن لا يملك صلاحية admin في جدول public.profiles. تم منع الوصول عبر سياسات أمان قاعدة البيانات.',
+      notConfiguredTitle: 'يلزم ربط Supabase لتفعيل لوحة الإدارة الحية',
+      notConfiguredDescription:
+        'أضف متغيرات VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY ونفّذ ملفات SQL لتفعيل تسجيل دخول المدير وحفظ التعديلات الحقيقية.',
+      openPreviewMode: 'استعراض هيكل لوحة الإدارة (معاينة للقراءة فقط)',
+      exitPreviewMode: 'إغلاق وضع المعاينة',
+      previewBannerTitle: 'وضع المعاينة للقراءة فقط',
+      previewBannerText:
+        'قاعدة بيانات Supabase غير مرتبطة حالياً. عمليات المصادقة والتعديل معطلة لحين إعداد مفاتيح الاتصال الفعلية.',
+      tabs: {
+        overview: 'نظرة عامة',
+        products: 'المنتجات',
+        categories: 'الأقسام',
+        orders: 'الطلبات',
+        customers: 'العملاء',
+        settings: 'الإعدادات',
+      },
+      metrics: {
+        totalProducts: 'إجمالي المنتجات',
+        activeCategories: 'الأقسام النشطة',
+        recordedOrders: 'الطلبات المسجلة',
+        registeredCustomers: 'العملاء',
+      },
+      overview: {
+        dataSourceLabel: 'مصدر البيانات الحالي',
+        liveSupabase: 'قاعدة بيانات Supabase الحية',
+        localPreview: 'بيانات معاينة محلية (للقراءة فقط)',
+        fulfillmentModeLabel: 'آلية التنفيذ',
+        fulfillmentModeValue: 'يدوي عبر تيليجرام (@BURAQFLOW)',
+        roadmapTitle: 'جاهزية البنية للمراحل المستقبلية',
+        roadmapSubtitle: 'أعمدة قاعدة البيانات وبنية الخدمات مجهزة للتوسع دون إعادة بناء.',
+        roadmapItems: [
+          { name: 'التحقق المباشر من مدفوعات USDT / Binance BEP20', status: 'البنية جاهزة' },
+          { name: 'إدارة المخزون الرقمي والتسليم التلقائي', status: 'البنية جاهزة' },
+          { name: 'إشعارات الطلبات التلقائية عبر بوت تيليجرام', status: 'مرحلة قادمة' },
+          { name: 'حسابات العملاء وسجل الطلبات', status: 'سياسات RLS جاهزة' },
+          { name: 'تكامل واجهة برمجة الموزعين (Distributor API)', status: 'البنية جاهزة' },
+        ],
+      },
+      products: {
+        heading: 'إدارة المنتجات',
+        addButton: 'إضافة منتج',
+        searchPlaceholder: 'تصفية المنتجات...',
+        colProduct: 'المنتج',
+        colCategory: 'القسم',
+        colPrice: 'السعر',
+        colDuration: 'المدة',
+        colStock: 'التوفر',
+        colStatus: 'الظهور',
+        colActions: 'إجراءات',
+        active: 'نشط',
+        hidden: 'مخفي',
+        empty: 'لا توجد منتجات في الكتالوج.',
+        modalTitle: 'إضافة منتج جديد',
+        editModalTitle: 'تعديل المنتج',
+        saveProduct: 'حفظ المنتج',
+        updateProduct: 'تحديث المنتج',
+        cancel: 'إلغاء',
+        editAction: 'تعديل',
+        deleteAction: 'حذف',
+        deleteConfirmTitle: 'حذف المنتج',
+        deleteConfirmMessage:
+          'هل أنت متأكد من حذف هذا المنتج نهائياً مع صورته المرفوعة في التخزين السحابي؟',
+        confirmDelete: 'تأكيد الحذف',
+        readOnlyNotice: 'اربط Supabase وسجّل الدخول كمدير لإضافة أو تعديل أو حذف المنتجات.',
+        uploadImage: 'رفع صورة',
+        replaceImage: 'استبدال الصورة',
+        removeImage: 'إزالة',
+        uploadingImage: 'جارٍ الرفع إلى product-images...',
+      },
+      categories: {
+        heading: 'أقسام المنتجات',
+        addButton: 'إضافة قسم',
+        createModalTitle: 'إنشاء قسم جديد',
+        editModalTitle: 'تعديل القسم',
+        saveCategory: 'حفظ القسم',
+        colNameEn: 'الاسم بالإنجليزية',
+        colNameAr: 'الاسم بالعربية',
+        colSlug: 'المعرّف النصي',
+        colOrder: 'الترتيب',
+        colStatus: 'الحالة',
+        colActions: 'إجراءات',
+        deleteConfirmTitle: 'حذف القسم',
+        deleteConfirmMessage:
+          'هل تريد حذف هذا القسم؟ لا يمكن حذف قسم مرتبط بمنتجات حالية قبل نقلها لقسم آخر.',
+        empty: 'لا توجد أقسام حالياً.',
+      },
+      orders: {
+        heading: 'سجل الطلبات',
+        subtitle: 'مجهز لطلبات تيليجرام اليدوية ومسارات الدفع التلقائي المستقبلية عبر USDT / BEP20.',
+        emptyTitle: 'لا توجد طلبات مسجلة في قاعدة البيانات بعد',
+        emptyDescription:
+          'تُرسل الطلبات في المرحلة الأولى مباشرة من العملاء عبر تيليجرام (@BURAQFLOW) ولا تُسجل تلقائياً حتى تفعيل مسار الطلبات الخلفي.',
+        colOrderNumber: 'رقم الطلب',
+        colCustomer: 'تيليجرام / العميل',
+        colChannel: 'القناة',
+        colPayment: 'الدفع',
+        colTotal: 'الإجمالي',
+        colStatus: 'الحالة',
+        colDate: 'التاريخ',
+      },
+      customers: {
+        heading: 'دليل العملاء',
+        subtitle: 'مهيأ لمتابعة العملاء وحسابات المستخدمين المستقبلية.',
+        emptyTitle: 'لا يوجد عملاء مسجلون بعد',
+        emptyDescription:
+          'ستظهر بيانات العملاء هنا فور البدء بحفظ الطلبات أو تفعيل حسابات العملاء في Supabase.',
+        colName: 'الاسم الكامل',
+        colTelegram: 'تيليجرام',
+        colEmail: 'البريد الإلكتروني',
+        colLanguage: 'اللغة',
+        colCreated: 'تاريخ الإضافة',
+      },
+      settings: {
+        heading: 'إعدادات المتجر',
+        subtitle: 'إدارة هوية المتجر وشريط الإعلانات وقنوات التواصل الرسمية.',
+        storeName: 'اسم المتجر',
+        telegramHandle: 'معرّف تيليجرام الرسمي',
+        announcementEn: 'شريط الإعلانات (بالإنجليزية)',
+        announcementAr: 'شريط الإعلانات (بالعربية)',
+        currency: 'العملة الافتراضية',
+        defaultLanguage: 'اللغة الافتراضية',
+        saveSettings: 'حفظ الإعدادات',
+        savedNotice: 'تم حفظ الإعدادات في Supabase.',
+        futureFlagsTitle: 'خصائص المراحل المستقبلية',
+        usdtFlag: 'التحقق المباشر لمدفوعات USDT / BEP20',
+        autoDeliveryFlag: 'التسليم التلقائي للمخزون الرقمي',
+        plannedLabel: 'غير مفعّلة في المرحلة الأولى',
+      },
+      connection: {
+        testButton: 'اختبار الاتصال الحي',
+        testing: 'جارٍ الاختبار...',
+        connected: 'متصل بقاعدة بيانات Supabase',
+        failed: 'تعذر الاتصال',
+      },
+    },
+  },
+};

@@ -1,0 +1,6 @@
+{
+  "name": "BuraqFlow",
+  "description": "Premium digital products and subscriptions marketplace with English and Arabic RTL support, Supabase architecture, and Telegram ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

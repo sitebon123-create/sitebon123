@@ -1,0 +1,319 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Globe, Menu, Send, X } from 'lucide-react';
+import { STORE_CONFIG } from '../../config/store';
+import { useLanguage } from '../../context/LanguageContext';
+import { isSupabaseConfigured } from '../../lib/supabase';
+import { getCategories, getStoreSettings } from '../../services/catalogService';
+import type { Category, StoreSettings } from '../../types/database';
+import { BrandLogo } from '../common/BrandLogo';
+
+interface StoreLayoutProps {
+  children: ReactNode;
+}
+
+export function StoreLayout({ children }: StoreLayoutProps) {
+  const { lang, toggleLang, t } = useLanguage();
+  const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+  const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([getStoreSettings(), getCategories()]).then(([settingsRes, catRes]) => {
+      if (!mounted) return;
+      setSettings(settingsRes.data);
+      setCategories(catRes.data);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const announcementText =
+    lang === 'ar'
+      ? settings?.announcement_ar ||
+        'اشتراكات رقمية موثقة تُسلّم مباشرة عبر تيليجرام الرسمي @BURAQFLOW.'
+      : settings?.announcement_en ||
+        'Verified digital subscriptions fulfilled directly via @BURAQFLOW on Telegram.';
+
+  const showAnnouncement =
+    !announcementDismissed && (settings ? settings.announcement_enabled : true);
+
+  const navLinks = [
+    { to: '/', label: t.nav.home, end: true },
+    { to: '/products', label: t.nav.products, end: false },
+    { to: '/contact', label: t.nav.contact, end: false },
+    { to: '/admin', label: t.nav.admin, end: false },
+  ];
+
+  const telegramHref = settings?.telegram_handle
+    ? `https://t.me/${settings.telegram_handle.replace(/^@+/, '')}`
+    : STORE_CONFIG.telegramUrl;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#090C15] text-slate-100">
+      {/* Slim Dismissible Announcement Bar */}
+      {showAnnouncement && (
+        <div className="border-b border-indigo-500/20 bg-gradient-to-r from-[#11162B] via-[#171A38] to-[#11162B]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+            <p className="text-xs font-medium text-slate-200 truncate">
+              {announcementText}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAnnouncementDismissed(true)}
+              aria-label={t.nav.closeMenu}
+              className="shrink-0 rounded p-1 text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Clean 3-Zone Top Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090C15]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+          {/* Zone 1: Brand Wordmark */}
+          <Link
+            to="/"
+            className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+          >
+            <BrandLogo />
+          </Link>
+
+          {/* Zone 2: Primary Text Navigation */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden md:flex items-center gap-7"
+          >
+            {navLinks.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                    isActive
+                      ? 'text-white after:absolute after:inset-x-0 after:-bottom-[21px] after:h-[2px] after:bg-gradient-to-r after:from-indigo-500 after:to-violet-500'
+                      : 'text-slate-400 hover:text-white'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Zone 3: Language Switcher & Primary Action */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 transition-colors hover:border-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
+              aria-label="Switch language"
+            >
+              <Globe className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+              <span>{t.nav.switchLanguage}</span>
+            </button>
+
+            <a
+              href={telegramHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex h-10 items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-all duration-150 hover:from-indigo-500 hover:to-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.nav.orderTelegram}</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+              aria-expanded={mobileMenuOpen}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-[#101524] text-slate-200 md:hidden focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer Navigation */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-800/80 bg-[#0D1220] md:hidden">
+            <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
+              {navLinks.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-indigo-600/15 text-white'
+                        : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <a
+                href={telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-sm font-semibold text-white"
+              >
+                <Send className="h-4 w-4" aria-hidden="true" />
+                <span>{t.nav.orderTelegram}</span>
+              </a>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Transparent Local Preview Indicator (only when Supabase is unconfigured) */}
+      {!isSupabaseConfigured && (
+        <div className="border-b border-amber-500/20 bg-[#13111E]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-center gap-2 text-slate-300">
+              <span className="font-semibold text-amber-300">{t.previewNotice.label}</span>
+              <span aria-hidden="true" className="text-slate-600">
+                /
+              </span>
+              <span>{t.previewNotice.description}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1">{children}</main>
+
+      {/* Commercial Footer */}
+      <footer className="mt-20 border-t border-slate-800/80 bg-[#0B0F1A]">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+            {/* Brand Column */}
+            <div className="md:col-span-4 space-y-4">
+              <BrandLogo />
+              <p className="max-w-sm text-sm leading-relaxed text-slate-400">
+                {t.footer.description}
+              </p>
+              <p className="text-xs text-slate-500">{t.footer.manualFulfillmentNote}</p>
+            </div>
+
+            {/* Marketplace Links */}
+            <div className="md:col-span-2 space-y-3">
+              <h3 className="text-sm font-semibold text-white">
+                {t.footer.marketplaceHeading}
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-400">
+                <li>
+                  <Link to="/" className="transition-colors hover:text-white">
+                    {t.nav.home}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/products" className="transition-colors hover:text-white">
+                    {t.nav.products}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="transition-colors hover:text-white">
+                    {t.nav.contact}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/admin" className="transition-colors hover:text-white">
+                    {t.nav.admin}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Categories Links */}
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="text-sm font-semibold text-white">
+                {t.footer.categoriesHeading}
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-400">
+                {categories.map((cat) => (
+                  <li key={cat.id}>
+                    <Link
+                      to={`/products?category=${encodeURIComponent(cat.slug)}`}
+                      className="transition-colors hover:text-white"
+                    >
+                      {lang === 'ar' ? cat.name_ar : cat.name_en}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Support Column */}
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="text-sm font-semibold text-white">
+                {t.footer.supportHeading}
+              </h3>
+              <div className="space-y-2 text-sm text-slate-400">
+                <p>
+                  {t.footer.officialTelegram}:{' '}
+                  <a
+                    href={telegramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-indigo-400 transition-colors hover:text-indigo-300"
+                  >
+                    @{settings?.telegram_handle || STORE_CONFIG.telegramHandle}
+                  </a>
+                </p>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  {lang === 'ar'
+                    ? settings?.support_hours_ar || 'يومياً 09:00 – 23:00 UTC'
+                    : settings?.support_hours_en || 'Daily, 09:00 – 23:00 UTC'}
+                </p>
+              </div>
+              <div className="pt-2">
+                <a
+                  href={telegramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700/80 bg-[#11172A] px-4 text-xs font-semibold text-white transition-colors hover:border-indigo-500/60 hover:bg-[#161E35]"
+                >
+                  <Send className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+                  <span>{t.nav.orderTelegram}</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800/70 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+            <p>
+              © {new Date().getFullYear()} {STORE_CONFIG.brandName}. {t.footer.rightsReserved}
+            </p>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="text-slate-400 transition-colors hover:text-white"
+            >
+              {t.nav.switchLanguage}
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
