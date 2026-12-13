@@ -1,3 +1,10 @@
+import heroImage from '../assets/images/hero_buraqflow_showcase_1797194020871.jpg';
+import aiToolsImage from '../assets/images/product_ai_neural_suite_1797194018553.jpg';
+import designImage from '../assets/images/product_design_studio_pack_1797194022974.jpg';
+import videoEditingImage from '../assets/images/product_video_cinema_pro_1797194019735.jpg';
+import productivityImage from '../assets/images/product_productivity_cloud_1797194021580.jpg';
+import otherDigitalImage from '../assets/images/product_digital_vault_key_1797194026240.jpg';
+
 const rawHandle = (import.meta.env.VITE_TELEGRAM_HANDLE as string | undefined)?.trim();
 const sanitizedHandle = rawHandle ? rawHandle.replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '') : '';
 
@@ -8,13 +15,14 @@ export const STORE_CONFIG = {
     return `https://t.me/${this.telegramHandle}`;
   },
   defaultCurrency: 'USD',
-  heroImage: '/src/assets/images/hero_buraqflow_showcase_1797194020871.jpg',
+  heroImage,
   categoryImages: {
-    'ai-tools': '/src/assets/images/product_ai_neural_suite_1797194018553.jpg',
-    'design-graphics': '/src/assets/images/product_design_studio_pack_1797194022974.jpg',
-    'video-editing': '/src/assets/images/product_video_cinema_pro_1797194019735.jpg',
-    productivity: '/src/assets/images/product_productivity_cloud_1797194021580.jpg',
-    'other-digital-products': '/src/assets/images/product_digital_vault_key_1797194026240.jpg',
+    'ai-tools': aiToolsImage,
+    design: designImage,
+    'design-graphics': designImage,
+    'video-editing': videoEditingImage,
+    productivity: productivityImage,
+    'other-digital-products': otherDigitalImage,
   } as Record<string, string>,
 } as const;
 
