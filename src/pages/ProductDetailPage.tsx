@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,15 +13,15 @@ import { formatCurrency } from '../config/store';
 import { useLanguage } from '../context/LanguageContext';
 import { buildTelegramOrderMessage, buildTelegramOrderUrl } from '../lib/telegram';
 import {
-  getProductBySlug,
+  getProductById,
   getProductsByCategory,
 } from '../services/catalogService';
-import type { DurationOption, Product } from '../types/database';
+import { deriveStockStatus, type Product } from '../types/database';
 import { ProductImage } from '../components/common/ProductImage';
 import { ProductCard } from '../components/store/ProductCard';
 
 export function ProductDetailPage() {
-  const { slug } = useParams<{ slug: string }>();
+  const { id } = useParams<{ id: string }>();
   const { lang, isRtl, t } = useLanguage();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -29,7 +29,6 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [selectedDurationIndex, setSelectedDurationIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [showMessagePreview, setShowMessagePreview] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -38,17 +37,16 @@ export function ProductDetailPage() {
     let mounted = true;
     setLoading(true);
     setError(null);
-    setSelectedDurationIndex(0);
     setQuantity(1);
     setShowMessagePreview(false);
 
-    if (!slug) {
+    if (!id) {
       setProduct(null);
       setLoading(false);
       return;
     }
 
-    getProductBySlug(slug)
+    getProductById(id)
       .then(async (res) => {
         if (!mounted) return;
         if (res.error) {
@@ -80,24 +78,7 @@ export function ProductDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [slug, t.catalog.errorTitle]);
-
-  const durationOptions: DurationOption[] = useMemo(() => {
-    if (!product) return [];
-    if (product.duration_options && product.duration_options.length > 0) {
-      return product.duration_options;
-    }
-    return [
-      {
-        label_en: product.duration,
-        label_ar: product.duration,
-        price: product.price,
-        compare_at_price: product.compare_at_price,
-      },
-    ];
-  }, [product]);
-
-  const activeOption = durationOptions[selectedDurationIndex] ?? durationOptions[0];
+  }, [id, t.catalog.errorTitle]);
 
   if (loading) {
     return (
@@ -134,47 +115,45 @@ export function ProductDetailPage() {
   }
 
   const productName = lang === 'ar' ? product.name_ar : product.name_en;
-  const productDescription = lang === 'ar' ? product.description_ar : product.description_en;
-  const features = lang === 'ar' ? product.features_ar : product.features_en;
+  const productDescription =
+    lang === 'ar' ? product.description_ar : product.description_en;
   const categoryName = product.category
     ? lang === 'ar'
       ? product.category.name_ar
       : product.category.name_en
     : '';
 
-  const selectedDurationLabel = activeOption
-    ? lang === 'ar'
-      ? activeOption.label_ar
-      : activeOption.label_en
-    : product.duration;
+  const stockStatus = deriveStockStatus(product.stock_quantity);
+  const isOutOfStock = stockStatus === 'out_of_stock';
+  const maxOrderQty = Math.max(1, Math.min(20, product.stock_quantity || 1));
 
-  const unitPrice = activeOption ? activeOption.price : product.price;
-  const compareAtPrice =
-    activeOption && activeOption.compare_at_price != null
-      ? activeOption.compare_at_price
-      : product.compare_at_price;
-  const totalPrice = unitPrice * quantity;
-
-  const isOutOfStock = product.stock_status === 'out_of_stock';
   const stockLabel =
-    product.stock_status === 'in_stock'
-      ? t.catalog.stockInStock
-      : product.stock_status === 'limited'
-      ? t.catalog.stockLimited
-      : t.catalog.stockOutOfStock;
+    stockStatus === 'out_of_stock'
+      ? t.catalog.stockOutOfStock
+      : stockStatus === 'limited'
+      ? lang === 'ar'
+        ? `${t.catalog.stockLimited} (${product.stock_quantity})`
+        : `${t.catalog.stockLimited} (${product.stock_quantity})`
+      : lang === 'ar'
+      ? `${t.catalog.stockInStock} (${product.stock_quantity})`
+      : `${t.catalog.stockInStock} (${product.stock_quantity})`;
+
   const stockColorClass =
-    product.stock_status === 'in_stock'
+    stockStatus === 'in_stock'
       ? 'text-emerald-400'
-      : product.stock_status === 'limited'
+      : stockStatus === 'limited'
       ? 'text-amber-400'
       : 'text-rose-400';
 
+  const safeQuantity = Math.min(quantity, maxOrderQty);
+  const totalPrice = product.price * safeQuantity;
+
   const orderPayload = {
     productName,
-    productId: product.sku || product.id,
-    duration: selectedDurationLabel,
-    unitPrice,
-    quantity,
+    productId: product.id,
+    unitPrice: product.price,
+    currency: product.currency,
+    quantity: safeQuantity,
     language: lang,
   };
 
@@ -207,7 +186,7 @@ export function ProductDetailPage() {
 
       {/* Main Contiguous Product Module */}
       <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-        {/* Left: Visual + Description + Features */}
+        {/* Left: Visual + Description + Steps */}
         <div className="space-y-8 lg:col-span-7">
           <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-[#101524]">
             <ProductImage
@@ -223,25 +202,9 @@ export function ProductDetailPage() {
             <h2 className="text-lg font-semibold text-white">
               {t.productDetail.featuresTitle}
             </h2>
-            <p className="text-sm leading-relaxed text-slate-300">
+            <p className="text-sm leading-relaxed text-slate-300 whitespace-pre-line">
               {productDescription}
             </p>
-            {features.length > 0 && (
-              <ul className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-                {features.map((feat) => (
-                  <li
-                    key={feat}
-                    className="flex items-start gap-2.5 text-sm text-slate-300"
-                  >
-                    <Check
-                      className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400"
-                      aria-hidden="true"
-                    />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
 
           {/* Manual Order Process Steps */}
@@ -270,14 +233,16 @@ export function ProductDetailPage() {
           <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-6 sm:p-7 space-y-6">
             {/* Unboxed Metadata Line */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                {categoryName && <span>{categoryName}</span>}
+              <div className="flex items-center gap-2 min-w-0">
+                {categoryName && <span className="truncate">{categoryName}</span>}
                 <span aria-hidden="true">·</span>
-                <span className="font-mono text-slate-500">
-                  {t.productDetail.productIdLabel}: {product.sku || product.id}
+                <span className="font-mono text-slate-500 truncate max-w-[140px]">
+                  {t.productDetail.productIdLabel}: {product.id}
                 </span>
               </div>
-              <span className={`font-semibold ${stockColorClass}`}>{stockLabel}</span>
+              <span className={`font-mono font-semibold font-tabular ${stockColorClass}`}>
+                {stockLabel}
+              </span>
             </div>
 
             {/* Product Name */}
@@ -285,47 +250,14 @@ export function ProductDetailPage() {
               {productName}
             </h1>
 
-            {/* Dynamic Price Display */}
-            <div className="flex items-baseline gap-3 border-y border-slate-800/80 py-4">
+            {/* Dynamic Price & Currency */}
+            <div className="flex items-baseline justify-between gap-3 border-y border-slate-800/80 py-4">
               <span className="font-mono text-3xl font-bold text-white font-tabular">
-                {formatCurrency(unitPrice)}
+                {formatCurrency(product.price, product.currency)}
               </span>
-              {compareAtPrice && compareAtPrice > unitPrice && (
-                <span className="font-mono text-sm text-slate-500 line-through font-tabular">
-                  {formatCurrency(compareAtPrice)}
-                </span>
-              )}
-              <span className="text-xs text-slate-400">/ {selectedDurationLabel}</span>
-            </div>
-
-            {/* Subscription Duration Selector */}
-            <div className="space-y-2.5">
-              <label className="block text-xs font-semibold text-slate-300">
-                {t.productDetail.selectDuration}
-              </label>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {durationOptions.map((opt, idx) => {
-                  const selected = idx === selectedDurationIndex;
-                  const label = lang === 'ar' ? opt.label_ar : opt.label_en;
-                  return (
-                    <button
-                      key={`${opt.label_en}-${idx}`}
-                      type="button"
-                      onClick={() => setSelectedDurationIndex(idx)}
-                      className={`flex flex-col items-start rounded-lg border px-3.5 py-2.5 text-start transition-colors ${
-                        selected
-                          ? 'border-indigo-500 bg-indigo-600/15 text-white'
-                          : 'border-slate-800 bg-[#0B0F1A] text-slate-300 hover:border-slate-700'
-                      }`}
-                    >
-                      <span className="text-xs font-semibold whitespace-nowrap">{label}</span>
-                      <span className="mt-0.5 font-mono text-xs text-indigo-300 font-tabular">
-                        {formatCurrency(opt.price)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <span className="font-mono text-xs text-slate-400 uppercase">
+                {product.currency}
+              </span>
             </div>
 
             {/* Quantity Stepper + Displayed Total */}
@@ -337,20 +269,22 @@ export function ProductDetailPage() {
                 <div className="inline-flex items-center rounded-lg border border-slate-800 bg-[#0B0F1A]">
                   <button
                     type="button"
+                    disabled={isOutOfStock || safeQuantity <= 1}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white"
+                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <span className="w-10 text-center font-mono text-sm font-semibold text-white font-tabular">
-                    {quantity}
+                    {safeQuantity}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                    disabled={isOutOfStock || safeQuantity >= maxOrderQty}
+                    onClick={() => setQuantity((q) => Math.min(maxOrderQty, q + 1))}
                     aria-label="Increase quantity"
-                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white"
+                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -362,7 +296,7 @@ export function ProductDetailPage() {
                   {t.productDetail.totalPrice}
                 </span>
                 <span className="mt-1 block font-mono text-xl font-bold text-white font-tabular">
-                  {formatCurrency(totalPrice)}
+                  {formatCurrency(totalPrice, product.currency)}
                 </span>
               </div>
             </div>

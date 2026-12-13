@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { StoreLayout } from './components/layout/StoreLayout';
+import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminPage } from './pages/AdminPage';
 import { ContactPage } from './pages/ContactPage';
 import { HomePage } from './pages/HomePage';
@@ -41,7 +42,7 @@ export default function App() {
               }
             />
             <Route
-              path="/products/:slug"
+              path="/products/:id"
               element={
                 <StoreLayout>
                   <ProductDetailPage />
@@ -56,6 +57,7 @@ export default function App() {
                 </StoreLayout>
               }
             />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

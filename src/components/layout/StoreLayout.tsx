@@ -4,8 +4,8 @@ import { Globe, Menu, Send, X } from 'lucide-react';
 import { STORE_CONFIG } from '../../config/store';
 import { useLanguage } from '../../context/LanguageContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import { getCategories, getStoreSettings } from '../../services/catalogService';
-import type { Category, StoreSettings } from '../../types/database';
+import { getCategories } from '../../services/catalogService';
+import type { Category } from '../../types/database';
 import { BrandLogo } from '../common/BrandLogo';
 
 interface StoreLayoutProps {
@@ -17,7 +17,6 @@ export function StoreLayout({ children }: StoreLayoutProps) {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
@@ -26,9 +25,8 @@ export function StoreLayout({ children }: StoreLayoutProps) {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([getStoreSettings(), getCategories()]).then(([settingsRes, catRes]) => {
+    getCategories().then((catRes) => {
       if (!mounted) return;
-      setSettings(settingsRes.data);
       setCategories(catRes.data);
     });
     return () => {
@@ -38,13 +36,8 @@ export function StoreLayout({ children }: StoreLayoutProps) {
 
   const announcementText =
     lang === 'ar'
-      ? settings?.announcement_ar ||
-        'اشتراكات رقمية موثقة تُسلّم مباشرة عبر تيليجرام الرسمي @BURAQFLOW.'
-      : settings?.announcement_en ||
-        'Verified digital subscriptions fulfilled directly via @BURAQFLOW on Telegram.';
-
-  const showAnnouncement =
-    !announcementDismissed && (settings ? settings.announcement_enabled : true);
+      ? `اشتراكات رقمية موثقة تُسلّم مباشرة عبر تيليجرام الرسمي @${STORE_CONFIG.telegramHandle}.`
+      : `Verified digital subscriptions fulfilled directly via @${STORE_CONFIG.telegramHandle} on Telegram.`;
 
   const navLinks = [
     { to: '/', label: t.nav.home, end: true },
@@ -53,14 +46,12 @@ export function StoreLayout({ children }: StoreLayoutProps) {
     { to: '/admin', label: t.nav.admin, end: false },
   ];
 
-  const telegramHref = settings?.telegram_handle
-    ? `https://t.me/${settings.telegram_handle.replace(/^@+/, '')}`
-    : STORE_CONFIG.telegramUrl;
+  const telegramHref = STORE_CONFIG.telegramUrl;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090C15] text-slate-100">
       {/* Slim Dismissible Announcement Bar */}
-      {showAnnouncement && (
+      {!announcementDismissed && (
         <div className="border-b border-indigo-500/20 bg-gradient-to-r from-[#11162B] via-[#171A38] to-[#11162B]">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
             <p className="text-xs font-medium text-slate-200 truncate">
@@ -277,13 +268,13 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                     rel="noopener noreferrer"
                     className="font-mono text-indigo-400 transition-colors hover:text-indigo-300"
                   >
-                    @{settings?.telegram_handle || STORE_CONFIG.telegramHandle}
+                    @{STORE_CONFIG.telegramHandle}
                   </a>
                 </p>
                 <p className="text-xs leading-relaxed text-slate-500">
                   {lang === 'ar'
-                    ? settings?.support_hours_ar || 'يومياً 09:00 – 23:00 UTC'
-                    : settings?.support_hours_en || 'Daily, 09:00 – 23:00 UTC'}
+                    ? 'يومياً من 09:00 صباحاً حتى 11:00 مساءً بتوقيت UTC'
+                    : 'Daily, 09:00 – 23:00 UTC'}
                 </p>
               </div>
               <div className="pt-2">

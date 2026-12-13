@@ -168,6 +168,8 @@ export interface TranslationDictionary {
     };
     metrics: {
       totalProducts: string;
+      activeProducts: string;
+      lowOrOutStock: string;
       activeCategories: string;
       recordedOrders: string;
       registeredCustomers: string;
@@ -191,6 +193,7 @@ export interface TranslationDictionary {
       colPrice: string;
       colDuration: string;
       colStock: string;
+      colOrder: string;
       colStatus: string;
       colActions: string;
       active: string;
@@ -482,23 +485,24 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     admin: {
       title: 'Admin Console',
-      subtitle: 'Catalog, orders, and store configuration',
+      subtitle: 'Manage products, stock quantities, categories, and storage assets',
       backToStore: 'Storefront',
       signOut: 'Sign Out',
       loginTitle: 'Administrator Sign In',
-      loginSubtitle: 'Restricted to authorized BuraqFlow administrators verified via Supabase Auth and Row Level Security.',
+      loginSubtitle:
+        'Restricted to verified BuraqFlow administrators listed in admin_users via Supabase Auth and Row Level Security.',
       emailLabel: 'Admin Email',
       passwordLabel: 'Password',
-      signInButton: 'Sign In to Console',
+      signInButton: 'Sign In to Dashboard',
       signingIn: 'Verifying credentials...',
       noPublicRegistration:
-        'Public admin registration is disabled. Administrator accounts must be provisioned directly in Supabase Auth and granted role = admin in public.profiles.',
+        'Public admin registration is disabled. Administrator accounts must exist in Supabase Auth and have their user_id listed in admin_users.',
       unauthorizedTitle: 'Administrator Access Required',
       unauthorizedDescription:
-        'Your account is signed in, but does not hold the verified admin role in public.profiles. Access is blocked by Row Level Security.',
+        'Your account is signed in, but its user_id is not present in admin_users. Dashboard access and database mutations are blocked.',
       notConfiguredTitle: 'Supabase Connection Required for Live Admin Access',
       notConfiguredDescription:
-        'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and execute the SQL migrations to enable live administrator authentication and database mutations.',
+        'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to authenticate administrators against your existing Supabase project.',
       openPreviewMode: 'Inspect Admin Layout (Read-Only Preview)',
       exitPreviewMode: 'Exit Read-Only Preview',
       previewBannerTitle: 'Read-Only Preview Mode',
@@ -513,7 +517,9 @@ export const translations: Record<Language, TranslationDictionary> = {
         settings: 'Settings',
       },
       metrics: {
-        totalProducts: 'Catalog Products',
+        totalProducts: 'Total Products',
+        activeProducts: 'Active Products',
+        lowOrOutStock: 'Low / Out of Stock',
         activeCategories: 'Active Categories',
         recordedOrders: 'Database Orders',
         registeredCustomers: 'Customers',
@@ -542,7 +548,8 @@ export const translations: Record<Language, TranslationDictionary> = {
         colCategory: 'Category',
         colPrice: 'Price',
         colDuration: 'Duration',
-        colStock: 'Availability',
+        colStock: 'Stock Qty',
+        colOrder: 'Order',
         colStatus: 'Visibility',
         colActions: 'Actions',
         active: 'Active',
@@ -836,23 +843,24 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     admin: {
       title: 'لوحة الإدارة',
-      subtitle: 'إدارة الكتالوج والطلبات وإعدادات المتجر',
+      subtitle: 'إدارة المنتجات والمخزون والأقسام وصور المنتجات',
       backToStore: 'المتجر',
       signOut: 'تسجيل الخروج',
       loginTitle: 'تسجيل دخول المدير',
-      loginSubtitle: 'الوصول محصور بالمدراء المعتمدين عبر Supabase Auth وسياسات أمان الصفوف (RLS).',
+      loginSubtitle:
+        'الوصول محصور بالمدراء المعتمدين في جدول admin_users عبر Supabase Auth وسياسات أمان الصفوف (RLS).',
       emailLabel: 'البريد الإلكتروني للمدير',
       passwordLabel: 'كلمة المرور',
       signInButton: 'الدخول إلى لوحة الإدارة',
       signingIn: 'جارٍ التحقق من الصلاحيات...',
       noPublicRegistration:
-        'التسجيل العام لحسابات الإدارة معطّل. يجب إنشاء حساب المدير مباشرة في Supabase Auth ومنحه الصلاحية role = admin في جدول public.profiles.',
+        'التسجيل العام لحسابات الإدارة معطّل. يجب وجود حساب المدير في Supabase Auth وإدراج user_id الخاص به في جدول admin_users.',
       unauthorizedTitle: 'صلاحيات المدير مطلوبة',
       unauthorizedDescription:
-        'تم تسجيل دخول حسابك ولكن لا يملك صلاحية admin في جدول public.profiles. تم منع الوصول عبر سياسات أمان قاعدة البيانات.',
+        'تم تسجيل دخول حسابك ولكن معرّف المستخدم (user_id) غير موجود في جدول admin_users. الوصول والتعديل محظوران.',
       notConfiguredTitle: 'يلزم ربط Supabase لتفعيل لوحة الإدارة الحية',
       notConfiguredDescription:
-        'أضف متغيرات VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY ونفّذ ملفات SQL لتفعيل تسجيل دخول المدير وحفظ التعديلات الحقيقية.',
+        'أضف متغيرات VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY لتفعيل تسجيل دخول المدير والاتصال بمشروع Supabase الخاص بك.',
       openPreviewMode: 'استعراض هيكل لوحة الإدارة (معاينة للقراءة فقط)',
       exitPreviewMode: 'إغلاق وضع المعاينة',
       previewBannerTitle: 'وضع المعاينة للقراءة فقط',
@@ -868,6 +876,8 @@ export const translations: Record<Language, TranslationDictionary> = {
       },
       metrics: {
         totalProducts: 'إجمالي المنتجات',
+        activeProducts: 'المنتجات النشطة',
+        lowOrOutStock: 'مخزون منخفض / نافد',
         activeCategories: 'الأقسام النشطة',
         recordedOrders: 'الطلبات المسجلة',
         registeredCustomers: 'العملاء',
@@ -896,7 +906,8 @@ export const translations: Record<Language, TranslationDictionary> = {
         colCategory: 'القسم',
         colPrice: 'السعر',
         colDuration: 'المدة',
-        colStock: 'التوفر',
+        colStock: 'المخزون',
+        colOrder: 'الترتيب',
         colStatus: 'الظهور',
         colActions: 'إجراءات',
         active: 'نشط',

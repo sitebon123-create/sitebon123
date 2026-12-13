@@ -1,24 +1,20 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Trash2, Upload, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   deleteProductImage,
-  extractStoragePathFromUrl,
   replaceProductImage,
+  resolveProductImageUrl,
   uploadProductImage,
   validateProductImageFile,
 } from '../../services/storageService';
-import type {
-  Category,
-  Product,
-  ProductMutationInput,
-  StockStatus,
-} from '../../types/database';
+import type { Category, Product, ProductMutationInput } from '../../types/database';
 import { ProductImage } from '../common/ProductImage';
 
 interface AdminProductModalProps {
   categories: Category[];
   initialProduct?: Product | null;
+  defaultSortOrder?: number;
   readOnly: boolean;
   onClose: () => void;
   onSubmit: (
@@ -27,17 +23,12 @@ interface AdminProductModalProps {
   ) => Promise<{ error: string | null }>;
 }
 
-function slugify(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
+const COMMON_CURRENCIES = ['USD', 'SAR', 'AED', 'EUR', 'GBP', 'USDT'] as const;
 
 export function AdminProductModal({
   categories,
   initialProduct = null,
+  defaultSortOrder = 0,
   readOnly,
   onClose,
   onSubmit,
@@ -48,48 +39,41 @@ export function AdminProductModal({
 
   const [nameEn, setNameEn] = useState(initialProduct?.name_en ?? '');
   const [nameAr, setNameAr] = useState(initialProduct?.name_ar ?? '');
-  const [slug, setSlug] = useState(initialProduct?.slug ?? '');
-  const [sku, setSku] = useState(initialProduct?.sku ?? '');
   const [categoryId, setCategoryId] = useState(
     initialProduct?.category_id ?? categories[0]?.id ?? ''
   );
   const [price, setPrice] = useState(
     initialProduct ? String(initialProduct.price) : '14.00'
   );
-  const [compareAtPrice, setCompareAtPrice] = useState(
-    initialProduct?.compare_at_price != null
-      ? String(initialProduct.compare_at_price)
-      : ''
+  const [currency, setCurrency] = useState(initialProduct?.currency ?? 'USD');
+  const [stockQuantity, setStockQuantity] = useState(
+    initialProduct ? String(initialProduct.stock_quantity) : '10'
   );
-  const [duration, setDuration] = useState(initialProduct?.duration ?? '1 Month');
-  const [stockStatus, setStockStatus] = useState<StockStatus>(
-    initialProduct?.stock_status ?? 'in_stock'
+  const [sortOrder, setSortOrder] = useState(
+    initialProduct ? String(initialProduct.sort_order) : String(defaultSortOrder)
   );
-  const [imageUrl, setImageUrl] = useState(initialProduct?.image_url ?? '');
-  const [imagePath, setImagePath] = useState<string | null>(
-    initialProduct?.image_path ?? extractStoragePathFromUrl(initialProduct?.image_url)
-  );
+  const [imagePath, setImagePath] = useState<string>(initialProduct?.image_path ?? '');
   const [descriptionEn, setDescriptionEn] = useState(
     initialProduct?.description_en ?? ''
   );
   const [descriptionAr, setDescriptionAr] = useState(
     initialProduct?.description_ar ?? ''
   );
-  const [featuresEnText, setFeaturesEnText] = useState(
-    (initialProduct?.features_en ?? []).join('\n')
-  );
-  const [featuresArText, setFeaturesArText] = useState(
-    (initialProduct?.features_ar ?? []).join('\n')
-  );
-  const [isFeatured, setIsFeatured] = useState(initialProduct?.is_featured ?? false);
-  const [isBestSeller, setIsBestSeller] = useState(
-    initialProduct?.is_best_seller ?? false
-  );
   const [isActive, setIsActive] = useState(initialProduct?.is_active ?? true);
 
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedCategorySlug = useMemo(
+    () => categories.find((c) => c.id === categoryId)?.slug,
+    [categories, categoryId]
+  );
+
+  const previewUrl = useMemo(
+    () => resolveProductImageUrl(imagePath || null, selectedCategorySlug),
+    [imagePath, selectedCategorySlug]
+  );
 
   async function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -110,35 +94,35 @@ export function AdminProductModal({
     setUploading(true);
     setError(null);
 
-    const result = imagePath
-      ? await replaceProductImage(file, imagePath, 'products')
+    const trimmedExistingPath = imagePath.trim();
+    const result = trimmedExistingPath
+      ? await replaceProductImage(file, trimmedExistingPath, 'products')
       : await uploadProductImage(file, 'products');
 
     setUploading(false);
 
-    if (result.error || !result.publicUrl) {
+    if (result.error || !result.path) {
       setError(result.error || 'Failed to upload image to product-images bucket.');
       return;
     }
 
-    setImageUrl(result.publicUrl);
     setImagePath(result.path);
   }
 
   async function handleRemoveImage() {
     if (readOnly) return;
     setError(null);
-    if (imagePath) {
+    const trimmed = imagePath.trim();
+    if (trimmed) {
       setUploading(true);
-      const res = await deleteProductImage(imagePath);
+      const res = await deleteProductImage(trimmed);
       setUploading(false);
       if (res.error) {
         setError(res.error);
         return;
       }
     }
-    setImageUrl('');
-    setImagePath(null);
+    setImagePath('');
   }
 
   async function handleFormSubmit(e: FormEvent) {
@@ -159,55 +143,45 @@ export function AdminProductModal({
     }
 
     const numericPrice = Number(price);
-    const numericCompare = compareAtPrice.trim() ? Number(compareAtPrice) : null;
     if (!Number.isFinite(numericPrice) || numericPrice < 0) {
       setError('Enter a valid non-negative price.');
       return;
     }
-    if (numericCompare !== null && (!Number.isFinite(numericCompare) || numericCompare < 0)) {
-      setError('Compare-at price must be a valid non-negative number.');
+
+    const parsedStock = Number(stockQuantity);
+    if (!Number.isInteger(parsedStock) || parsedStock < 0) {
+      setError('Stock quantity must be a whole number of 0 or greater.');
       return;
     }
 
-    const computedSlug = slugify(slug || nameEn);
-    if (!computedSlug) {
-      setError('Please provide a valid URL slug.');
+    const parsedSort = Number(sortOrder);
+    if (!Number.isInteger(parsedSort)) {
+      setError('Sort order must be an integer.');
       return;
     }
 
-    const featuresEn = featuresEnText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-    const featuresAr = featuresArText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
+    const normalizedCurrency = currency.trim().toUpperCase();
+    if (!normalizedCurrency) {
+      setError('Currency is required (e.g., USD).');
+      return;
+    }
 
     setSaving(true);
     setError(null);
 
     const res = await onSubmit(
       {
+        category_id: categoryId,
         name_en: nameEn.trim(),
         name_ar: nameAr.trim(),
-        slug: computedSlug,
-        sku: sku.trim() || undefined,
         description_en: descriptionEn.trim(),
         description_ar: descriptionAr.trim() || descriptionEn.trim(),
-        features_en: featuresEn,
-        features_ar: featuresAr.length > 0 ? featuresAr : featuresEn,
         price: numericPrice,
-        compare_at_price: numericCompare,
-        category_id: categoryId,
-        image_url: imageUrl.trim(),
-        image_path: imagePath,
-        duration: duration.trim() || '1 Month',
-        duration_options: initialProduct?.duration_options,
-        stock_status: stockStatus,
-        is_featured: isFeatured,
-        is_best_seller: isBestSeller,
+        currency: normalizedCurrency,
+        stock_quantity: parsedStock,
+        image_path: imagePath.trim() || null,
         is_active: isActive,
+        sort_order: parsedSort,
       },
       initialProduct?.id
     );
@@ -255,12 +229,12 @@ export function AdminProductModal({
         )}
 
         <form onSubmit={handleFormSubmit} className="mt-5 space-y-5">
-          {/* Supabase Storage Image Uploader & Preview */}
+          {/* Supabase Storage Image Uploader & Preview (`product-images` -> `image_path`) */}
           <div className="rounded-xl border border-slate-800 bg-[#090C15] p-4 space-y-3">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div className="w-full sm:w-36 shrink-0 overflow-hidden rounded-lg border border-slate-800">
                 <ProductImage
-                  src={imageUrl}
+                  src={previewUrl}
                   alt={nameEn || 'Product preview'}
                   aspectClass="aspect-[4/3]"
                 />
@@ -269,11 +243,11 @@ export function AdminProductModal({
               <div className="flex-1 space-y-3">
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-white">
-                    Product Image (Supabase Storage: product-images)
+                    Product Image (Bucket: product-images)
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    JPG, PNG, WebP, or AVIF up to 5 MB. Admin RLS enforced on upload,
-                    replace, and delete.
+                    JPG, PNG, WebP, or AVIF up to 5 MB. Stored path is saved in{' '}
+                    <span className="font-mono text-slate-300">products.image_path</span>.
                   </p>
                 </div>
 
@@ -295,13 +269,13 @@ export function AdminProductModal({
                     <span>
                       {uploading
                         ? t.admin.products.uploadingImage
-                        : imageUrl
+                        : imagePath.trim()
                         ? t.admin.products.replaceImage
                         : t.admin.products.uploadImage}
                     </span>
                   </button>
 
-                  {imageUrl && (
+                  {imagePath.trim() && (
                     <button
                       type="button"
                       disabled={readOnly || uploading}
@@ -315,14 +289,11 @@ export function AdminProductModal({
                 </div>
 
                 <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => {
-                    setImageUrl(e.target.value);
-                    setImagePath(extractStoragePathFromUrl(e.target.value));
-                  }}
-                  placeholder="https://... (auto-filled after upload or paste public URL)"
-                  className="h-9 w-full rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  type="text"
+                  value={imagePath}
+                  onChange={(e) => setImagePath(e.target.value)}
+                  placeholder="products/173...uuid.webp (auto-filled after upload)"
+                  className="h-9 w-full rounded-lg border border-slate-800 bg-[#101524] px-3 font-mono text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -363,6 +334,7 @@ export function AdminProductModal({
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
+                required
                 className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
               >
                 {categories.map((c) => (
@@ -373,89 +345,72 @@ export function AdminProductModal({
               </select>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                SKU / Product Code
-              </label>
-              <input
-                type="text"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                placeholder="BF-AI-004"
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-300">
+                  Price
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-300">
+                  Currency
+                </label>
+                <input
+                  type="text"
+                  list="buraqflow-currency-options"
+                  required
+                  maxLength={10}
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                  placeholder="USD"
+                  className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white uppercase focus:border-indigo-500 focus:outline-none"
+                />
+                <datalist id="buraqflow-currency-options">
+                  {COMMON_CURRENCIES.map((code) => (
+                    <option key={code} value={code} />
+                  ))}
+                </datalist>
+              </div>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-slate-300">
-                Price (USD)
+                Stock Quantity (stock_quantity)
               </label>
               <input
                 type="number"
-                step="0.01"
+                step="1"
                 min="0"
                 required
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                value={stockQuantity}
+                onChange={(e) => setStockQuantity(e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-slate-300">
-                Original / Compare-at Price
+                Sort Order (sort_order)
               </label>
               <input
                 type="number"
-                step="0.01"
-                min="0"
-                value={compareAtPrice}
-                onChange={(e) => setCompareAtPrice(e.target.value)}
+                step="1"
+                required
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                Duration
-              </label>
-              <input
-                type="text"
-                required
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder="1 Month"
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                Stock Status
-              </label>
-              <select
-                value={stockStatus}
-                onChange={(e) => setStockStatus(e.target.value as StockStatus)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              >
-                <option value="in_stock">{t.catalog.stockInStock}</option>
-                <option value="limited">{t.catalog.stockLimited}</option>
-                <option value="out_of_stock">{t.catalog.stockOutOfStock}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-300">
-              URL Slug
-            </label>
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder={slugify(nameEn) || 'chatgpt-plus-private'}
-              className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
-            />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -464,7 +419,7 @@ export function AdminProductModal({
                 Description (English)
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 value={descriptionEn}
                 onChange={(e) => setDescriptionEn(e.target.value)}
                 className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
@@ -475,7 +430,7 @@ export function AdminProductModal({
                 Description (Arabic)
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 dir="rtl"
                 value={descriptionAr}
                 onChange={(e) => setDescriptionAr(e.target.value)}
@@ -484,51 +439,7 @@ export function AdminProductModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                Key Features EN (one per line)
-              </label>
-              <textarea
-                rows={3}
-                value={featuresEnText}
-                onChange={(e) => setFeaturesEnText(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                Key Features AR (one per line)
-              </label>
-              <textarea
-                rows={3}
-                dir="rtl"
-                value={featuresArText}
-                onChange={(e) => setFeaturesArText(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
           <div className="flex flex-wrap items-center gap-6 pt-1 text-xs text-slate-300">
-            <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => setIsFeatured(e.target.checked)}
-                className="rounded border-slate-700 bg-[#090C15]"
-              />
-              <span>Featured</span>
-            </label>
-            <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={isBestSeller}
-                onChange={(e) => setIsBestSeller(e.target.checked)}
-                className="rounded border-slate-700 bg-[#090C15]"
-              />
-              <span>Best Seller</span>
-            </label>
             <label className="inline-flex items-center gap-2">
               <input
                 type="checkbox"
@@ -536,7 +447,7 @@ export function AdminProductModal({
                 onChange={(e) => setIsActive(e.target.checked)}
                 className="rounded border-slate-700 bg-[#090C15]"
               />
-              <span>Active in Storefront</span>
+              <span>Active in Storefront (is_active)</span>
             </label>
           </div>
 

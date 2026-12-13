@@ -23,12 +23,17 @@ export function formatCurrency(
   currency: string = STORE_CONFIG.defaultCurrency
 ): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(safeAmount);
+  const code = currency.trim().toUpperCase() || STORE_CONFIG.defaultCurrency;
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(safeAmount);
+  } catch {
+    return `${safeAmount.toFixed(2)} ${code}`;
+  }
 }
 
 export function sanitizeExternalUrl(url: string): string {

@@ -69,8 +69,7 @@ export function CatalogToolbar({
               onChange={(e) => onSortChange(e.target.value as ProductSortOption)}
               className="h-11 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-200 focus:border-indigo-500 focus:outline-none"
             >
-              <option value="featured">{t.catalog.sortFeatured}</option>
-              <option value="popular">{t.catalog.sortPopular}</option>
+              <option value="order">{t.catalog.sortFeatured}</option>
               <option value="price_asc">{t.catalog.sortPriceAsc}</option>
               <option value="price_desc">{t.catalog.sortPriceDesc}</option>
               <option value="latest">{t.catalog.sortLatest}</option>

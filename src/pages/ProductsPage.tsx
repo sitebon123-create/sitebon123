@@ -20,7 +20,7 @@ export function ProductsPage() {
 
   const initialCategory = searchParams.get('category') || 'all';
   const initialSearch = searchParams.get('search') || '';
-  const initialSort = (searchParams.get('sort') as ProductSortOption) || 'featured';
+  const initialSort = (searchParams.get('sort') as ProductSortOption) || 'order';
   const initialPage = Math.max(1, Number(searchParams.get('page')) || 1);
 
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
@@ -49,7 +49,7 @@ export function ProductsPage() {
       const next = new URLSearchParams();
       if (category && category !== 'all') next.set('category', category);
       if (search.trim()) next.set('search', search.trim());
-      if (sort !== 'featured') next.set('sort', sort);
+      if (sort !== 'order') next.set('sort', sort);
       if (nextPage > 1) next.set('page', String(nextPage));
       setSearchParams(next, { replace: true });
     },
@@ -128,7 +128,7 @@ export function ProductsPage() {
   function handleReset() {
     setSelectedCategory('all');
     setSearchQuery('');
-    setSortBy('featured');
+    setSortBy('order');
     setPage(1);
     setSearchParams({}, { replace: true });
   }

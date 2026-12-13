@@ -1,60 +1,55 @@
+import { PREVIEW_CATEGORIES, PREVIEW_PRODUCTS } from '../data/previewCatalog';
 import {
-  PREVIEW_CATEGORIES,
-  PREVIEW_PRODUCTS,
-  PREVIEW_STORE_SETTINGS,
-} from '../data/previewCatalog';
-import { isSupabaseConfigured, supabase, supabaseEnv } from '../lib/supabase';
+  formatSupabaseError,
+  isSupabaseConfigured,
+  supabase,
+  supabaseEnv,
+} from '../lib/supabase';
 import type {
   Category,
-  CategoryMutationInput,
-  CustomerRecord,
+  CategoryUpdateInput,
   DataSource,
-  OrderRecord,
   Product,
   ProductMutationInput,
-  Profile,
   ServiceResult,
-  StoreSettings,
 } from '../types/database';
-import type { Json } from '../types/supabase';
-import { deleteProductImage } from './storageService';
+import { deleteProductImage, resolveProductImageUrl } from './storageService';
 
-export interface AdminOverviewData {
+export interface AdminWorkspaceData {
   products: Product[];
   categories: Category[];
-  orders: OrderRecord[];
-  customers: CustomerRecord[];
-  settings: StoreSettings;
   source: DataSource;
 }
 
-export async function fetchVerifiedAdminProfile(userId: string): Promise<Profile | null> {
-  if (!isSupabaseConfigured || !supabase) return null;
+/**
+ * Verifies whether the authenticated user's UUID exists in `public.admin_users`.
+ * Database RLS remains the security authority for all mutations.
+ */
+export async function verifyAdminMembership(userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !userId) return false;
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, role, preferred_language, telegram_username, created_at')
-    .eq('id', userId)
-    .maybeSingle();
+  try {
+    const { data, error } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
 
-  if (error || !data) return null;
-  return data as Profile;
+    if (error || !data) return false;
+    return data.user_id === userId;
+  } catch {
+    return false;
+  }
 }
 
-export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOverviewData>> {
+export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorkspaceData>> {
   if (!isSupabaseConfigured || !supabase) {
     if (supabaseEnv.isProduction) {
       return {
-        data: {
-          products: [],
-          categories: [],
-          orders: [],
-          customers: [],
-          settings: PREVIEW_STORE_SETTINGS,
-          source: 'supabase',
-        },
+        data: { products: [], categories: [], source: 'supabase' },
         source: 'supabase',
-        error: 'Supabase environment variables are required for admin access in production.',
+        error:
+          'Supabase environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are required.',
       };
     }
 
@@ -62,9 +57,6 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOvervi
       data: {
         products: PREVIEW_PRODUCTS,
         categories: PREVIEW_CATEGORIES,
-        orders: [],
-        customers: [],
-        settings: PREVIEW_STORE_SETTINGS,
         source: 'preview',
       },
       source: 'preview',
@@ -73,56 +65,31 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOvervi
   }
 
   try {
-    const [productsRes, categoriesRes, ordersRes, customersRes, settingsRes] =
-      await Promise.all([
-        supabase
-          .from('products')
-          .select(
-            `
-            id, slug, sku, name_en, name_ar, description_en, description_ar,
-            features_en, features_ar, price, compare_at_price, category_id,
-            image_url, image_path, duration, duration_options, stock_status, is_featured,
-            is_best_seller, is_active, popularity_score, delivery_type, created_at, updated_at,
-            categories ( id, slug, name_en, name_ar )
+    const [productsRes, categoriesRes] = await Promise.all([
+      supabase
+        .from('products')
+        .select(
           `
-          )
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('categories')
-          .select('*')
-          .order('display_order', { ascending: true }),
-        supabase
-          .from('orders')
-          .select('*, order_items(*)')
-          .order('created_at', { ascending: false })
-          .limit(50),
-        supabase
-          .from('customers')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(50),
-        supabase.from('store_settings').select('*').eq('id', 'default').maybeSingle(),
-      ]);
+          id, category_id, name_ar, name_en, description_ar, description_en,
+          price, currency, stock_quantity, image_path, is_active, sort_order,
+          created_at, updated_at,
+          categories ( id, slug, name_en, name_ar )
+        `
+        )
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('categories')
+        .select('id, name_ar, name_en, slug, is_active, sort_order, created_at, updated_at')
+        .order('sort_order', { ascending: true }),
+    ]);
 
-    const firstError =
-      productsRes.error ||
-      categoriesRes.error ||
-      ordersRes.error ||
-      customersRes.error ||
-      settingsRes.error;
-
+    const firstError = productsRes.error || categoriesRes.error;
     if (firstError) {
       return {
-        data: {
-          products: [],
-          categories: [],
-          orders: [],
-          customers: [],
-          settings: PREVIEW_STORE_SETTINGS,
-          source: 'supabase',
-        },
+        data: { products: [], categories: [], source: 'supabase' },
         source: 'supabase',
-        error: firstError.message,
+        error: formatSupabaseError(firstError, 'Failed to load admin data from Supabase.'),
       };
     }
 
@@ -131,19 +98,32 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOvervi
       const catObj = Array.isArray(rec.categories)
         ? (rec.categories[0] as Record<string, unknown> | undefined)
         : (rec.categories as Record<string, unknown> | undefined);
+      const categorySlug =
+        typeof catObj?.slug === 'string' ? catObj.slug : undefined;
+      const imagePath =
+        typeof rec.image_path === 'string' && rec.image_path.trim().length > 0
+          ? rec.image_path.trim()
+          : null;
+
       return {
         id: String(rec.id),
-        slug: String(rec.slug ?? rec.id),
-        sku: typeof rec.sku === 'string' ? rec.sku : null,
-        name_en: String(rec.name_en ?? ''),
-        name_ar: String(rec.name_ar ?? ''),
-        description_en: String(rec.description_en ?? ''),
-        description_ar: String(rec.description_ar ?? ''),
-        features_en: Array.isArray(rec.features_en) ? (rec.features_en as string[]) : [],
-        features_ar: Array.isArray(rec.features_ar) ? (rec.features_ar as string[]) : [],
-        price: Number(rec.price ?? 0),
-        compare_at_price: rec.compare_at_price != null ? Number(rec.compare_at_price) : null,
         category_id: String(rec.category_id ?? ''),
+        name_ar: String(rec.name_ar ?? ''),
+        name_en: String(rec.name_en ?? ''),
+        description_ar: String(rec.description_ar ?? ''),
+        description_en: String(rec.description_en ?? ''),
+        price: Number(rec.price ?? 0),
+        currency:
+          typeof rec.currency === 'string' && rec.currency.trim()
+            ? rec.currency.trim()
+            : 'USD',
+        stock_quantity: Math.max(0, Math.floor(Number(rec.stock_quantity ?? 0))),
+        image_path: imagePath,
+        image_url: resolveProductImageUrl(imagePath, categorySlug),
+        is_active: Boolean(rec.is_active),
+        sort_order: Number(rec.sort_order ?? 0),
+        created_at: String(rec.created_at ?? new Date().toISOString()),
+        updated_at: String(rec.updated_at ?? rec.created_at ?? new Date().toISOString()),
         category: catObj
           ? {
               id: String(catObj.id),
@@ -152,37 +132,13 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOvervi
               name_ar: String(catObj.name_ar),
             }
           : undefined,
-        image_url: String(rec.image_url ?? ''),
-        image_path: typeof rec.image_path === 'string' ? rec.image_path : null,
-        duration: String(rec.duration ?? '1 Month'),
-        duration_options: Array.isArray(rec.duration_options)
-          ? (rec.duration_options as Product['duration_options'])
-          : [],
-        stock_status: (rec.stock_status as Product['stock_status']) ?? 'in_stock',
-        is_featured: Boolean(rec.is_featured),
-        is_best_seller: Boolean(rec.is_best_seller),
-        is_active: Boolean(rec.is_active),
-        popularity_score: Number(rec.popularity_score ?? 0),
-        delivery_type: (rec.delivery_type as Product['delivery_type']) ?? 'manual_telegram',
-        created_at: String(rec.created_at ?? new Date().toISOString()),
-        updated_at: typeof rec.updated_at === 'string' ? rec.updated_at : undefined,
       };
     });
-
-    const mergedSettings: StoreSettings = settingsRes.data
-      ? {
-          ...PREVIEW_STORE_SETTINGS,
-          ...(settingsRes.data as unknown as Partial<StoreSettings>),
-        }
-      : PREVIEW_STORE_SETTINGS;
 
     return {
       data: {
         products: normalizedProducts,
         categories: (categoriesRes.data ?? []) as Category[],
-        orders: (ordersRes.data ?? []) as unknown as OrderRecord[],
-        customers: (customersRes.data ?? []) as CustomerRecord[],
-        settings: mergedSettings,
         source: 'supabase',
       },
       source: 'supabase',
@@ -190,22 +146,15 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminOvervi
     };
   } catch (err) {
     return {
-      data: {
-        products: [],
-        categories: [],
-        orders: [],
-        customers: [],
-        settings: PREVIEW_STORE_SETTINGS,
-        source: 'supabase',
-      },
+      data: { products: [], categories: [], source: 'supabase' },
       source: 'supabase',
-      error: err instanceof Error ? err.message : 'Network error loading admin workspace.',
+      error: err instanceof Error ? err.message : 'Network error loading admin data.',
     };
   }
 }
 
 /* ============================================================================
- * Products CRUD (Database RLS enforces authenticated admin role)
+ * Products CRUD (Exact columns enforced; RLS validates admin_users)
  * ========================================================================== */
 
 export async function createAdminProduct(
@@ -214,46 +163,32 @@ export async function createAdminProduct(
   if (!isSupabaseConfigured || !supabase) {
     return {
       error:
-        'Supabase is not configured. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to save live catalog changes.',
+        'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to save changes.',
     };
   }
 
-  const durationOptions: Json = (
-    input.duration_options && input.duration_options.length > 0
-      ? input.duration_options
-      : [
-          {
-            label_en: input.duration.trim(),
-            label_ar: input.duration.trim(),
-            price: input.price,
-            compare_at_price: input.compare_at_price,
-          },
-        ]
-  ) as unknown as Json;
+  if (input.stock_quantity < 0 || !Number.isInteger(input.stock_quantity)) {
+    return { error: 'Stock quantity must be a whole number of 0 or greater.' };
+  }
+  if (!Number.isFinite(input.price) || input.price < 0) {
+    return { error: 'Price must be a valid non-negative number.' };
+  }
 
   const { error } = await supabase.from('products').insert({
-    name_en: input.name_en.trim(),
-    name_ar: input.name_ar.trim(),
-    slug: input.slug.trim(),
-    sku: input.sku?.trim() || null,
-    description_en: input.description_en.trim(),
-    description_ar: input.description_ar.trim(),
-    features_en: input.features_en as unknown as Json,
-    features_ar: input.features_ar as unknown as Json,
-    price: input.price,
-    compare_at_price: input.compare_at_price,
     category_id: input.category_id,
-    image_url: input.image_url.trim(),
-    image_path: input.image_path ?? null,
-    duration: input.duration.trim(),
-    duration_options: durationOptions,
-    stock_status: input.stock_status,
-    is_featured: input.is_featured,
-    is_best_seller: input.is_best_seller,
+    name_ar: input.name_ar.trim(),
+    name_en: input.name_en.trim(),
+    description_ar: input.description_ar.trim(),
+    description_en: input.description_en.trim(),
+    price: input.price,
+    currency: input.currency.trim().toUpperCase() || 'USD',
+    stock_quantity: input.stock_quantity,
+    image_path: input.image_path?.trim() || null,
     is_active: input.is_active,
+    sort_order: Math.floor(input.sort_order),
   });
 
-  return { error: error ? error.message : null };
+  return { error: error ? formatSupabaseError(error, 'Failed to create product.') : null };
 }
 
 export async function updateAdminProduct(
@@ -261,48 +196,74 @@ export async function updateAdminProduct(
   input: ProductMutationInput
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for mutations.' };
+    return { error: 'Live Supabase connection required for product updates.' };
   }
 
-  const durationOptions: Json = (
-    input.duration_options && input.duration_options.length > 0
-      ? input.duration_options
-      : [
-          {
-            label_en: input.duration.trim(),
-            label_ar: input.duration.trim(),
-            price: input.price,
-            compare_at_price: input.compare_at_price,
-          },
-        ]
-  ) as unknown as Json;
+  if (input.stock_quantity < 0 || !Number.isInteger(input.stock_quantity)) {
+    return { error: 'Stock quantity must be a whole number of 0 or greater.' };
+  }
+  if (!Number.isFinite(input.price) || input.price < 0) {
+    return { error: 'Price must be a valid non-negative number.' };
+  }
 
   const { error } = await supabase
     .from('products')
     .update({
-      name_en: input.name_en.trim(),
-      name_ar: input.name_ar.trim(),
-      slug: input.slug.trim(),
-      sku: input.sku?.trim() || null,
-      description_en: input.description_en.trim(),
-      description_ar: input.description_ar.trim(),
-      features_en: input.features_en as unknown as Json,
-      features_ar: input.features_ar as unknown as Json,
-      price: input.price,
-      compare_at_price: input.compare_at_price,
       category_id: input.category_id,
-      image_url: input.image_url.trim(),
-      image_path: input.image_path ?? null,
-      duration: input.duration.trim(),
-      duration_options: durationOptions,
-      stock_status: input.stock_status,
-      is_featured: input.is_featured,
-      is_best_seller: input.is_best_seller,
+      name_ar: input.name_ar.trim(),
+      name_en: input.name_en.trim(),
+      description_ar: input.description_ar.trim(),
+      description_en: input.description_en.trim(),
+      price: input.price,
+      currency: input.currency.trim().toUpperCase() || 'USD',
+      stock_quantity: input.stock_quantity,
+      image_path: input.image_path?.trim() || null,
       is_active: input.is_active,
+      sort_order: Math.floor(input.sort_order),
     })
     .eq('id', productId);
 
-  return { error: error ? error.message : null };
+  return { error: error ? formatSupabaseError(error, 'Failed to update product.') : null };
+}
+
+export async function updateProductStockQuantity(
+  productId: string,
+  stockQuantity: number
+): Promise<{ error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: 'Live Supabase connection required to update stock.' };
+  }
+
+  if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+    return { error: 'Stock quantity cannot be negative.' };
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ stock_quantity: stockQuantity })
+    .eq('id', productId);
+
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update stock quantity.') : null,
+  };
+}
+
+export async function updateProductSortOrder(
+  productId: string,
+  sortOrder: number
+): Promise<{ error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: 'Live Supabase connection required to reorder products.' };
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ sort_order: Math.floor(sortOrder) })
+    .eq('id', productId);
+
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update product order.') : null,
+  };
 }
 
 export async function toggleProductActiveStatus(
@@ -318,12 +279,14 @@ export async function toggleProductActiveStatus(
     .update({ is_active: nextActive })
     .eq('id', productId);
 
-  return { error: error ? error.message : null };
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to toggle product status.') : null,
+  };
 }
 
 export async function deleteAdminProduct(
   productId: string,
-  imagePathOrUrl?: string | null
+  imagePath?: string | null
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
     return { error: 'Live Supabase connection required for mutations.' };
@@ -331,66 +294,42 @@ export async function deleteAdminProduct(
 
   const { error } = await supabase.from('products').delete().eq('id', productId);
   if (error) {
-    return { error: error.message };
+    return { error: formatSupabaseError(error, 'Failed to delete product.') };
   }
 
-  if (imagePathOrUrl) {
-    await deleteProductImage(imagePathOrUrl);
+  if (imagePath) {
+    await deleteProductImage(imagePath);
   }
 
   return { error: null };
 }
 
 /* ============================================================================
- * Categories CRUD (Database RLS enforces authenticated admin role)
+ * Categories Management (Exact columns enforced; RLS validates admin_users)
  * ========================================================================== */
-
-export async function createAdminCategory(
-  input: CategoryMutationInput
-): Promise<{ error: string | null }> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for category mutations.' };
-  }
-
-  const { error } = await supabase.from('categories').insert({
-    name_en: input.name_en.trim(),
-    name_ar: input.name_ar.trim(),
-    slug: input.slug.trim(),
-    description_en: input.description_en.trim(),
-    description_ar: input.description_ar.trim(),
-    image_url: input.image_url.trim(),
-    icon_name: input.icon_name.trim() || 'Layers',
-    display_order: input.display_order,
-    is_active: input.is_active,
-  });
-
-  return { error: error ? error.message : null };
-}
 
 export async function updateAdminCategory(
   categoryId: string,
-  input: CategoryMutationInput
+  input: CategoryUpdateInput
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for category mutations.' };
+    return { error: 'Live Supabase connection required for category updates.' };
   }
 
   const { error } = await supabase
     .from('categories')
     .update({
-      name_en: input.name_en.trim(),
       name_ar: input.name_ar.trim(),
+      name_en: input.name_en.trim(),
       slug: input.slug.trim(),
-      description_en: input.description_en.trim(),
-      description_ar: input.description_ar.trim(),
-      image_url: input.image_url.trim(),
-      icon_name: input.icon_name.trim() || 'Layers',
-      display_order: input.display_order,
       is_active: input.is_active,
+      sort_order: Math.floor(input.sort_order),
     })
     .eq('id', categoryId);
 
-  return { error: error ? error.message : null };
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update category.') : null,
+  };
 }
 
 export async function toggleCategoryActiveStatus(
@@ -398,7 +337,7 @@ export async function toggleCategoryActiveStatus(
   nextActive: boolean
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for category mutations.' };
+    return { error: 'Live Supabase connection required for category updates.' };
   }
 
   const { error } = await supabase
@@ -406,51 +345,38 @@ export async function toggleCategoryActiveStatus(
     .update({ is_active: nextActive })
     .eq('id', categoryId);
 
-  return { error: error ? error.message : null };
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update category visibility.') : null,
+  };
 }
 
-export async function updateCategoryDisplayOrder(
+export async function updateCategorySortOrder(
   categoryId: string,
-  displayOrder: number
+  sortOrder: number
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for category mutations.' };
+    return { error: 'Live Supabase connection required for category updates.' };
   }
 
   const { error } = await supabase
     .from('categories')
-    .update({ display_order: displayOrder })
+    .update({ sort_order: Math.floor(sortOrder) })
     .eq('id', categoryId);
 
-  return { error: error ? error.message : null };
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update category order.') : null,
+  };
 }
 
 export async function deleteAdminCategory(
   categoryId: string
 ): Promise<{ error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required for category mutations.' };
+    return { error: 'Live Supabase connection required for category deletion.' };
   }
 
   const { error } = await supabase.from('categories').delete().eq('id', categoryId);
-  return { error: error ? error.message : null };
-}
-
-/* ============================================================================
- * Store Settings
- * ========================================================================== */
-
-export async function updateAdminStoreSettings(
-  patch: Partial<StoreSettings>
-): Promise<{ error: string | null }> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { error: 'Live Supabase connection required to save store settings.' };
-  }
-
-  const { error } = await supabase
-    .from('store_settings')
-    .update(patch)
-    .eq('id', 'default');
-
-  return { error: error ? error.message : null };
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to delete category.') : null,
+  };
 }

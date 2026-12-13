@@ -1,20 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import type { Category, CategoryMutationInput } from '../../types/database';
+import type { Category, CategoryUpdateInput } from '../../types/database';
 
 interface AdminCategoryModalProps {
-  initialCategory?: Category | null;
-  defaultDisplayOrder: number;
+  category: Category;
   readOnly: boolean;
   onClose: () => void;
   onSubmit: (
-    input: CategoryMutationInput,
-    categoryId?: string
+    categoryId: string,
+    input: CategoryUpdateInput
   ) => Promise<{ error: string | null }>;
 }
-
-const ICON_OPTIONS = ['Cpu', 'PenTool', 'Film', 'Layers', 'KeyRound'] as const;
 
 function slugify(value: string): string {
   return value
@@ -25,30 +22,18 @@ function slugify(value: string): string {
 }
 
 export function AdminCategoryModal({
-  initialCategory = null,
-  defaultDisplayOrder,
+  category,
   readOnly,
   onClose,
   onSubmit,
 }: AdminCategoryModalProps) {
   const { t } = useLanguage();
-  const isEditing = Boolean(initialCategory);
 
-  const [nameEn, setNameEn] = useState(initialCategory?.name_en ?? '');
-  const [nameAr, setNameAr] = useState(initialCategory?.name_ar ?? '');
-  const [slug, setSlug] = useState(initialCategory?.slug ?? '');
-  const [descriptionEn, setDescriptionEn] = useState(
-    initialCategory?.description_en ?? ''
-  );
-  const [descriptionAr, setDescriptionAr] = useState(
-    initialCategory?.description_ar ?? ''
-  );
-  const [imageUrl, setImageUrl] = useState(initialCategory?.image_url ?? '');
-  const [iconName, setIconName] = useState(initialCategory?.icon_name ?? 'Layers');
-  const [displayOrder, setDisplayOrder] = useState(
-    String(initialCategory?.display_order ?? defaultDisplayOrder)
-  );
-  const [isActive, setIsActive] = useState(initialCategory?.is_active ?? true);
+  const [nameEn, setNameEn] = useState(category.name_en);
+  const [nameAr, setNameAr] = useState(category.name_ar);
+  const [slug, setSlug] = useState(category.slug);
+  const [sortOrder, setSortOrder] = useState(String(category.sort_order));
+  const [isActive, setIsActive] = useState(category.is_active);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,29 +55,22 @@ export function AdminCategoryModal({
       return;
     }
 
-    const parsedOrder = Number(displayOrder);
-    if (!Number.isFinite(parsedOrder) || parsedOrder < 0) {
-      setError('Display order must be a non-negative integer.');
+    const parsedOrder = Number(sortOrder);
+    if (!Number.isInteger(parsedOrder)) {
+      setError('Sort order must be an integer.');
       return;
     }
 
     setSaving(true);
     setError(null);
 
-    const res = await onSubmit(
-      {
-        name_en: nameEn.trim(),
-        name_ar: nameAr.trim(),
-        slug: computedSlug,
-        description_en: descriptionEn.trim(),
-        description_ar: descriptionAr.trim() || descriptionEn.trim(),
-        image_url: imageUrl.trim(),
-        icon_name: iconName,
-        display_order: Math.floor(parsedOrder),
-        is_active: isActive,
-      },
-      initialCategory?.id
-    );
+    const res = await onSubmit(category.id, {
+      name_en: nameEn.trim(),
+      name_ar: nameAr.trim(),
+      slug: computedSlug,
+      sort_order: parsedOrder,
+      is_active: isActive,
+    });
 
     setSaving(false);
     if (res.error) {
@@ -109,12 +87,10 @@ export function AdminCategoryModal({
       aria-labelledby="category-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7">
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <h2 id="category-modal-title" className="text-lg font-bold text-white">
-            {isEditing
-              ? t.admin.categories.editModalTitle
-              : t.admin.categories.createModalTitle}
+            {t.admin.categories.editModalTitle}
           </h2>
           <button
             type="button"
@@ -171,80 +147,24 @@ export function AdminCategoryModal({
               <label className="block text-xs font-medium text-slate-300">Slug</label>
               <input
                 type="text"
+                required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder={slugify(nameEn) || 'ai-tools'}
                 className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">
-                  Display Order
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  required
-                  value={displayOrder}
-                  onChange={(e) => setDisplayOrder(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">Icon</label>
-                <select
-                  value={iconName}
-                  onChange={(e) => setIconName(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-                >
-                  {ICON_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-300">
-              Image URL (Optional)
-            </label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-              className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-slate-300">
-                Description (English)
+                Sort Order (sort_order)
               </label>
-              <textarea
-                rows={2}
-                value={descriptionEn}
-                onChange={(e) => setDescriptionEn(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
-                Description (Arabic)
-              </label>
-              <textarea
-                rows={2}
-                dir="rtl"
-                value={descriptionAr}
-                onChange={(e) => setDescriptionAr(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              <input
+                type="number"
+                step="1"
+                required
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
@@ -256,7 +176,7 @@ export function AdminCategoryModal({
               onChange={(e) => setIsActive(e.target.checked)}
               className="rounded border-slate-700 bg-[#090C15]"
             />
-            <span>Active in Storefront</span>
+            <span>Active in Storefront (is_active)</span>
           </label>
 
           <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">

@@ -76,9 +76,9 @@ export const supabaseEnv = validateSupabaseEnv();
 export const isSupabaseConfigured: boolean = supabaseEnv.configured;
 
 /**
- * Centralized, strongly-typed Supabase browser client.
- * Reads strictly public VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
- * Never place SUPABASE_SERVICE_ROLE_KEY in client-side code or VITE_* variables.
+ * Centralized, strongly-typed Supabase client for BuraqFlow.
+ * Uses strictly public VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+ * Never expose service_role or secret keys in frontend code.
  */
 export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured
   ? createClient<Database>(rawUrl, rawAnonKey, {
@@ -98,8 +98,7 @@ export interface ConnectionTestResult {
 }
 
 /**
- * Executes a real read-only connectivity check against public.categories
- * to verify live Supabase reachability and RLS read access.
+ * Verifies live Supabase connectivity against public.categories (public read RLS).
  */
 export async function testSupabaseConnection(): Promise<ConnectionTestResult> {
   const checkedAt = new Date().toISOString();
@@ -138,6 +137,32 @@ export async function testSupabaseConnection(): Promise<ConnectionTestResult> {
   }
 }
 
-export function getSupabaseProjectUrl(): string {
-  return rawUrl;
+/**
+ * Translates PostgreSQL / PostgREST / Storage RLS errors into clear, actionable messages.
+ */
+export function formatSupabaseError(
+  error: { message?: string; code?: string } | null | undefined,
+  fallback = 'A database error occurred.'
+): string {
+  if (!error) return fallback;
+  const msg = error.message || fallback;
+  const code = error.code || '';
+
+  if (
+    code === '42501' ||
+    msg.toLowerCase().includes('row-level security') ||
+    msg.toLowerCase().includes('permission denied')
+  ) {
+    return 'Access denied by Supabase Row Level Security. Ensure your authenticated account exists in public.admin_users.';
+  }
+
+  if (code === '23505') {
+    return 'A record with this unique value (such as slug) already exists.';
+  }
+
+  if (code === '23503') {
+    return 'Operation blocked by a foreign key reference (for example, products still belong to this category).';
+  }
+
+  return msg;
 }

@@ -1,18 +1,27 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Database, Eye, Globe, Lock, LogOut, ShieldAlert } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Database,
+  Eye,
+  Globe,
+  Lock,
+  LogOut,
+  ShieldAlert,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isSupabaseConfigured, supabaseEnv } from '../../lib/supabase';
 import { BrandLogo } from '../common/BrandLogo';
 
 interface AdminAuthGateProps {
-  onEnterReadOnlyPreview: () => void;
+  onEnterReadOnlyPreview?: () => void;
 }
 
 export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
-  const { user, profile, isAdmin, loading, authError, signIn, signOut } = useAuth();
+  const { user, isAdmin, loading, authError, signIn, signOut } = useAuth();
   const { isRtl, toggleLang, t } = useLanguage();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,10 +34,22 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
     setSubmitting(true);
     setLocalError(null);
     const res = await signIn(email, password);
+    setSubmitting(false);
+
     if (res.error) {
       setLocalError(res.error);
+      return;
     }
-    setSubmitting(false);
+
+    navigate('/admin', { replace: true });
+  }
+
+  function handleInspectPreview() {
+    if (onEnterReadOnlyPreview) {
+      onEnterReadOnlyPreview();
+    } else {
+      navigate('/admin?preview=1', { replace: true });
+    }
   }
 
   return (
@@ -66,7 +87,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
       <main className="flex flex-1 items-center justify-center px-4 py-14">
         <div className="w-full max-w-md rounded-2xl border border-slate-800/80 bg-[#101524] p-7 sm:p-8 space-y-6">
           {!isSupabaseConfigured ? (
-            /* Case 1: Supabase not yet configured */
+            /* Case 1: Supabase env vars missing */
             <>
               <div className="space-y-2">
                 <Database className="h-7 w-7 text-amber-400" aria-hidden="true" />
@@ -96,7 +117,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
                 {!supabaseEnv.isProduction && (
                   <button
                     type="button"
-                    onClick={onEnterReadOnlyPreview}
+                    onClick={handleInspectPreview}
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500"
                   >
                     <Eye className="h-4 w-4" aria-hidden="true" />
@@ -113,7 +134,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
               {t.admin.signingIn}
             </div>
           ) : user && !isAdmin ? (
-            /* Case 2: Signed in but NOT an admin */
+            /* Case 2: Authenticated user NOT in admin_users */
             <div className="space-y-5">
               <div className="space-y-2">
                 <ShieldAlert className="h-7 w-7 text-rose-400" aria-hidden="true" />
@@ -124,12 +145,15 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
                   {t.admin.unauthorizedDescription}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-[#090C15] px-4 py-3 text-xs text-slate-300">
-                <span className="text-slate-500">Account: </span>
-                <span className="font-mono">{user.email}</span>
-                {profile && (
-                  <span className="ms-2 font-mono text-rose-400">({profile.role})</span>
-                )}
+              <div className="rounded-lg border border-slate-800 bg-[#090C15] px-4 py-3 text-xs text-slate-300 space-y-1">
+                <div>
+                  <span className="text-slate-500">Account: </span>
+                  <span className="font-mono">{user.email}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Status: </span>
+                  <span className="font-mono text-rose-400">not in admin_users</span>
+                </div>
               </div>
               <button
                 type="button"

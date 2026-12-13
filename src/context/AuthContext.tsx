@@ -9,12 +9,10 @@ import {
 } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { fetchVerifiedAdminProfile } from '../services/adminService';
-import type { Profile } from '../types/database';
+import { verifyAdminMembership } from '../services/adminService';
 
 interface AuthContextValue {
   user: User | null;
-  profile: Profile | null;
   isAdmin: boolean;
   loading: boolean;
   authError: string | null;
@@ -26,17 +24,18 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const loadProfileForUser = useCallback(async (nextUser: User | null) => {
+  const syncUserAdminStatus = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
-      setProfile(null);
-      return;
+      setIsAdmin(false);
+      return false;
     }
-    const fetched = await fetchVerifiedAdminProfile(nextUser.id);
-    setProfile(fetched);
+    const verified = await verifyAdminMembership(nextUser.id);
+    setIsAdmin(verified);
+    return verified;
   }, []);
 
   useEffect(() => {
@@ -54,11 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) {
           setAuthError(error.message);
           setUser(null);
-          setProfile(null);
+          setIsAdmin(false);
         } else {
           const sessionUser = data.session?.user ?? null;
           setUser(sessionUser);
-          await loadProfileForUser(sessionUser);
+          await syncUserAdminStatus(sessionUser);
         }
         setLoading(false);
       })
@@ -73,7 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
         const sessionUser = session?.user ?? null;
         setUser(sessionUser);
-        await loadProfileForUser(sessionUser);
+        await syncUserAdminStatus(sessionUser);
+        setLoading(false);
       }
     );
 
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, [loadProfileForUser]);
+  }, [syncUserAdminStatus]);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<{ error: string | null }> => {
@@ -102,10 +102,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const signedInUser = data.user ?? null;
       setUser(signedInUser);
-      await loadProfileForUser(signedInUser);
+      const verified = await syncUserAdminStatus(signedInUser);
+
+      if (!verified) {
+        const msg =
+          'This account is authenticated, but its user ID is not registered in admin_users.';
+        setAuthError(msg);
+        return { error: msg };
+      }
+
       return { error: null };
     },
-    [loadProfileForUser]
+    [syncUserAdminStatus]
   );
 
   const signOut = useCallback(async () => {
@@ -113,23 +121,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     }
     setUser(null);
-    setProfile(null);
+    setIsAdmin(false);
     setAuthError(null);
   }, []);
-
-  const isAdmin = Boolean(user && profile && profile.role === 'admin');
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      profile,
       isAdmin,
       loading,
       authError,
       signIn,
       signOut,
     }),
-    [user, profile, isAdmin, loading, authError, signIn, signOut]
+    [user, isAdmin, loading, authError, signIn, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

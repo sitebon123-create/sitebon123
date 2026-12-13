@@ -1,23 +1,22 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Check,
   CheckCircle2,
   FolderKanban,
   Globe,
   LayoutDashboard,
   LogOut,
+  Minus,
   Package,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  Settings,
-  ShoppingBag,
   Trash2,
-  Users,
   XCircle,
 } from 'lucide-react';
 import { formatCurrency } from '../config/store';
@@ -25,11 +24,11 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
   isSupabaseConfigured,
+  supabaseEnv,
   testSupabaseConnection,
   type ConnectionTestResult,
 } from '../lib/supabase';
 import {
-  createAdminCategory,
   createAdminProduct,
   deleteAdminCategory,
   deleteAdminProduct,
@@ -38,39 +37,43 @@ import {
   toggleProductActiveStatus,
   updateAdminCategory,
   updateAdminProduct,
-  updateAdminStoreSettings,
-  updateCategoryDisplayOrder,
-  type AdminOverviewData,
+  updateCategorySortOrder,
+  updateProductSortOrder,
+  updateProductStockQuantity,
+  type AdminWorkspaceData,
 } from '../services/adminService';
-import type {
-  Category,
-  CategoryMutationInput,
-  Language,
-  Product,
-  ProductMutationInput,
+import {
+  deriveStockStatus,
+  type Category,
+  type CategoryUpdateInput,
+  type Product,
+  type ProductMutationInput,
 } from '../types/database';
-import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { AdminCategoryModal } from '../components/admin/AdminCategoryModal';
 import { AdminProductModal } from '../components/admin/AdminProductModal';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ProductImage } from '../components/common/ProductImage';
 
-type AdminTab =
-  | 'overview'
-  | 'products'
-  | 'categories'
-  | 'orders'
-  | 'customers'
-  | 'settings';
+type AdminTab = 'overview' | 'products' | 'categories';
 
 export function AdminPage() {
   const { user, isAdmin, loading: authLoading, signOut } = useAuth();
   const { lang, isRtl, toggleLang, t } = useLanguage();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [readOnlyPreview, setReadOnlyPreview] = useState(false);
+  const isDevPreview =
+    !isSupabaseConfigured &&
+    !supabaseEnv.isProduction &&
+    searchParams.get('preview') === '1';
+
+  const canRenderDashboard =
+    (isSupabaseConfigured && Boolean(user) && isAdmin) || isDevPreview;
+  const isReadOnly = !isSupabaseConfigured || !isAdmin;
+
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
-  const [workspace, setWorkspace] = useState<AdminOverviewData | null>(null);
+  const [workspace, setWorkspace] = useState<AdminWorkspaceData | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -78,16 +81,17 @@ export function AdminPage() {
   const [productFilter, setProductFilter] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
 
+  // Inline stock quantity editing drafts keyed by product ID
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [savingStockId, setSavingStockId] = useState<string | null>(null);
+
   // Modals & Confirmation state
   const [productModalState, setProductModalState] = useState<{
     open: boolean;
     editing: Product | null;
   }>({ open: false, editing: null });
 
-  const [categoryModalState, setCategoryModalState] = useState<{
-    open: boolean;
-    editing: Category | null;
-  }>({ open: false, editing: null });
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   const [pendingDelete, setPendingDelete] = useState<
     | { type: 'product'; item: Product }
@@ -100,21 +104,6 @@ export function AdminPage() {
   const [testingConn, setTestingConn] = useState(false);
   const [connResult, setConnResult] = useState<ConnectionTestResult | null>(null);
 
-  // Settings form state
-  const [settingsForm, setSettingsForm] = useState({
-    store_name: 'BuraqFlow',
-    telegram_handle: 'BURAQFLOW',
-    announcement_en: '',
-    announcement_ar: '',
-    default_currency: 'USD',
-    default_language: 'en' as Language,
-  });
-  const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
-
-  const canRenderDashboard =
-    (isSupabaseConfigured && isAdmin) || (!isSupabaseConfigured && readOnlyPreview);
-  const isReadOnly = !isSupabaseConfigured || !isAdmin;
-
   const loadWorkspace = useCallback(async () => {
     setLoadingData(true);
     setDataError(null);
@@ -123,14 +112,7 @@ export function AdminPage() {
       setDataError(res.error);
     }
     setWorkspace(res.data);
-    setSettingsForm({
-      store_name: res.data.settings.store_name,
-      telegram_handle: res.data.settings.telegram_handle,
-      announcement_en: res.data.settings.announcement_en,
-      announcement_ar: res.data.settings.announcement_ar,
-      default_currency: res.data.settings.default_currency,
-      default_language: res.data.settings.default_language ?? 'en',
-    });
+    setStockDrafts({});
     setLoadingData(false);
   }, []);
 
@@ -140,35 +122,55 @@ export function AdminPage() {
     }
   }, [canRenderDashboard, loadWorkspace]);
 
-  const filteredProducts = useMemo(() => {
+  const sortedCategories = useMemo(() => {
     if (!workspace) return [];
+    return [...workspace.categories].sort((a, b) => a.sort_order - b.sort_order);
+  }, [workspace]);
+
+  const sortedProducts = useMemo(() => {
+    if (!workspace) return [];
+    return [...workspace.products].sort((a, b) => a.sort_order - b.sort_order);
+  }, [workspace]);
+
+  const filteredProducts = useMemo(() => {
     const q = productFilter.trim().toLowerCase();
-    return workspace.products.filter((p) => {
+    return sortedProducts.filter((p) => {
       const matchesCat =
         productCategoryFilter === 'all' || p.category_id === productCategoryFilter;
       const matchesText =
         !q ||
         p.name_en.toLowerCase().includes(q) ||
         p.name_ar.toLowerCase().includes(q) ||
-        (p.sku?.toLowerCase().includes(q) ?? false);
+        p.description_en.toLowerCase().includes(q) ||
+        p.description_ar.toLowerCase().includes(q);
       return matchesCat && matchesText;
     });
-  }, [workspace, productFilter, productCategoryFilter]);
+  }, [sortedProducts, productFilter, productCategoryFilter]);
 
-  if (!canRenderDashboard) {
+  // Wait for Supabase Auth session check before redirecting
+  if (isSupabaseConfigured && authLoading) {
     return (
-      <AdminAuthGate onEnterReadOnlyPreview={() => setReadOnlyPreview(true)} />
+      <div className="min-h-screen flex items-center justify-center bg-[#090C15] text-sm text-slate-400">
+        {t.admin.signingIn}
+      </div>
     );
+  }
+
+  // Protected /admin route: redirect unauthenticated or non-admin users to /admin/login
+  if (!canRenderDashboard) {
+    return <Navigate to="/admin/login" replace />;
   }
 
   const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: t.admin.tabs.overview, icon: LayoutDashboard },
     { id: 'products', label: t.admin.tabs.products, icon: Package },
     { id: 'categories', label: t.admin.tabs.categories, icon: FolderKanban },
-    { id: 'orders', label: t.admin.tabs.orders, icon: ShoppingBag },
-    { id: 'customers', label: t.admin.tabs.customers, icon: Users },
-    { id: 'settings', label: t.admin.tabs.settings, icon: Settings },
   ];
+
+  async function handleSignOut() {
+    await signOut();
+    navigate('/admin/login', { replace: true });
+  }
 
   async function handleRunConnectionTest() {
     setTestingConn(true);
@@ -189,6 +191,7 @@ export function AdminPage() {
 
   async function handleToggleProductActive(productId: string, currentActive: boolean) {
     if (isReadOnly) return;
+    setDataError(null);
     const res = await toggleProductActiveStatus(productId, !currentActive);
     if (res.error) {
       setDataError(res.error);
@@ -197,10 +200,55 @@ export function AdminPage() {
     }
   }
 
-  async function handleSaveCategory(input: CategoryMutationInput, categoryId?: string) {
-    const res = categoryId
-      ? await updateAdminCategory(categoryId, input)
-      : await createAdminCategory(input);
+  async function handleUpdateStock(productId: string, nextStock: number) {
+    if (isReadOnly) return;
+    if (!Number.isInteger(nextStock) || nextStock < 0) {
+      setDataError('Stock quantity must be a whole number of 0 or greater.');
+      return;
+    }
+    setSavingStockId(productId);
+    setDataError(null);
+    const res = await updateProductStockQuantity(productId, nextStock);
+    setSavingStockId(null);
+    if (res.error) {
+      setDataError(res.error);
+    } else {
+      await loadWorkspace();
+    }
+  }
+
+  async function handleMoveProduct(product: Product, direction: -1 | 1) {
+    if (isReadOnly) return;
+    const index = sortedProducts.findIndex((p) => p.id === product.id);
+    const targetIndex = index + direction;
+    if (index === -1 || targetIndex < 0 || targetIndex >= sortedProducts.length) return;
+
+    const current = sortedProducts[index];
+    const swapWith = sortedProducts[targetIndex];
+    const nextCurrentOrder =
+      current.sort_order === swapWith.sort_order
+        ? current.sort_order + direction
+        : swapWith.sort_order;
+    const nextSwapOrder =
+      current.sort_order === swapWith.sort_order
+        ? swapWith.sort_order
+        : current.sort_order;
+
+    setDataError(null);
+    const [resA, resB] = await Promise.all([
+      updateProductSortOrder(current.id, nextCurrentOrder),
+      updateProductSortOrder(swapWith.id, nextSwapOrder),
+    ]);
+
+    if (resA.error || resB.error) {
+      setDataError(resA.error || resB.error);
+    } else {
+      await loadWorkspace();
+    }
+  }
+
+  async function handleSaveCategory(categoryId: string, input: CategoryUpdateInput) {
+    const res = await updateAdminCategory(categoryId, input);
     if (!res.error) {
       await loadWorkspace();
     }
@@ -209,6 +257,7 @@ export function AdminPage() {
 
   async function handleToggleCategoryActive(categoryId: string, currentActive: boolean) {
     if (isReadOnly) return;
+    setDataError(null);
     const res = await toggleCategoryActiveStatus(categoryId, !currentActive);
     if (res.error) {
       setDataError(res.error);
@@ -218,19 +267,25 @@ export function AdminPage() {
   }
 
   async function handleMoveCategory(index: number, direction: -1 | 1) {
-    if (isReadOnly || !workspace) return;
-    const sorted = [...workspace.categories].sort(
-      (a, b) => a.display_order - b.display_order
-    );
+    if (isReadOnly) return;
     const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= sorted.length) return;
+    if (targetIndex < 0 || targetIndex >= sortedCategories.length) return;
 
-    const current = sorted[index];
-    const swapWith = sorted[targetIndex];
+    const current = sortedCategories[index];
+    const swapWith = sortedCategories[targetIndex];
+    const nextCurrentOrder =
+      current.sort_order === swapWith.sort_order
+        ? current.sort_order + direction
+        : swapWith.sort_order;
+    const nextSwapOrder =
+      current.sort_order === swapWith.sort_order
+        ? swapWith.sort_order
+        : current.sort_order;
 
+    setDataError(null);
     const [resA, resB] = await Promise.all([
-      updateCategoryDisplayOrder(current.id, swapWith.display_order),
-      updateCategoryDisplayOrder(swapWith.id, current.display_order),
+      updateCategorySortOrder(current.id, nextCurrentOrder),
+      updateCategorySortOrder(swapWith.id, nextSwapOrder),
     ]);
 
     if (resA.error || resB.error) {
@@ -248,7 +303,7 @@ export function AdminPage() {
     if (pendingDelete.type === 'product') {
       const res = await deleteAdminProduct(
         pendingDelete.item.id,
-        pendingDelete.item.image_path || pendingDelete.item.image_url
+        pendingDelete.item.image_path
       );
       if (res.error) {
         setDataError(res.error);
@@ -268,24 +323,11 @@ export function AdminPage() {
     setPendingDelete(null);
   }
 
-  async function handleSaveSettings(e: FormEvent) {
-    e.preventDefault();
-    if (isReadOnly) return;
-    setSettingsSavedMsg(null);
-    setDataError(null);
-    const res = await updateAdminStoreSettings(settingsForm);
-    if (res.error) {
-      setDataError(res.error);
-    } else {
-      setSettingsSavedMsg(t.admin.settings.savedNotice);
-      await loadWorkspace();
-    }
-  }
-
   const activeTabLabel = navItems.find((n) => n.id === activeTab)?.label ?? '';
-  const sortedCategories = workspace
-    ? [...workspace.categories].sort((a, b) => a.display_order - b.display_order)
-    : [];
+  const nextProductSortOrder =
+    sortedProducts.length > 0
+      ? Math.max(...sortedProducts.map((p) => p.sort_order)) + 1
+      : 1;
 
   return (
     <div className="min-h-screen bg-[#090C15] text-slate-100 flex flex-col lg:flex-row">
@@ -339,7 +381,7 @@ export function AdminPage() {
           {isReadOnly ? (
             <button
               type="button"
-              onClick={() => setReadOnlyPreview(false)}
+              onClick={() => navigate('/admin/login', { replace: true })}
               className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-xs font-medium text-amber-300 hover:bg-slate-800/60"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -348,7 +390,7 @@ export function AdminPage() {
           ) : (
             <button
               type="button"
-              onClick={() => signOut()}
+              onClick={handleSignOut}
               className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -384,12 +426,14 @@ export function AdminPage() {
               <Globe className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
               <span>{t.nav.switchLanguage}</span>
             </button>
-            <Link
-              to="/"
-              className="inline-flex lg:hidden h-9 items-center rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-300"
+            <button
+              type="button"
+              onClick={isReadOnly ? () => navigate('/admin/login', { replace: true }) : handleSignOut}
+              className="inline-flex lg:hidden h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-300"
             >
-              {t.admin.backToStore}
-            </Link>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.admin.signOut}</span>
+            </button>
           </div>
         </header>
 
@@ -407,12 +451,19 @@ export function AdminPage() {
         {/* Content Container */}
         <main className="flex-1 p-5 sm:p-8 space-y-8">
           {dataError && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-950/25 px-4 py-3 text-xs text-rose-200">
-              {dataError}
+            <div className="rounded-xl border border-rose-500/30 bg-rose-950/25 px-4 py-3 text-xs text-rose-200 flex items-center justify-between gap-4">
+              <span>{dataError}</span>
+              <button
+                type="button"
+                onClick={() => setDataError(null)}
+                className="text-rose-300 hover:text-white shrink-0"
+              >
+                ×
+              </button>
             </div>
           )}
 
-          {loadingData || authLoading || !workspace ? (
+          {loadingData || !workspace ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
@@ -437,26 +488,27 @@ export function AdminPage() {
                     </div>
                     <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-2">
                       <p className="text-xs text-slate-400">
+                        {t.admin.metrics.activeProducts}
+                      </p>
+                      <p className="font-mono text-2xl font-bold text-emerald-400 font-tabular">
+                        {workspace.products.filter((p) => p.is_active).length}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-2">
+                      <p className="text-xs text-slate-400">
+                        {t.admin.metrics.lowOrOutStock}
+                      </p>
+                      <p className="font-mono text-2xl font-bold text-amber-400 font-tabular">
+                        {workspace.products.filter((p) => p.stock_quantity <= 5).length}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-2">
+                      <p className="text-xs text-slate-400">
                         {t.admin.metrics.activeCategories}
                       </p>
                       <p className="font-mono text-2xl font-bold text-white font-tabular">
-                        {workspace.categories.filter((c) => c.is_active).length}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-2">
-                      <p className="text-xs text-slate-400">
-                        {t.admin.metrics.recordedOrders}
-                      </p>
-                      <p className="font-mono text-2xl font-bold text-white font-tabular">
-                        {workspace.orders.length}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-2">
-                      <p className="text-xs text-slate-400">
-                        {t.admin.metrics.registeredCustomers}
-                      </p>
-                      <p className="font-mono text-2xl font-bold text-white font-tabular">
-                        {workspace.customers.length}
+                        {workspace.categories.filter((c) => c.is_active).length} /{' '}
+                        {workspace.categories.length}
                       </p>
                     </div>
                   </div>
@@ -530,29 +582,40 @@ export function AdminPage() {
                       </div>
                     </div>
 
-                    {/* Future Compatibility Roadmap */}
+                    {/* Connected Schema & Quick Navigation */}
                     <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-6 lg:col-span-7 space-y-4">
                       <div>
                         <h2 className="text-base font-semibold text-white">
-                          {t.admin.overview.roadmapTitle}
+                          Connected Supabase Resources
                         </h2>
                         <p className="mt-1 text-xs text-slate-400">
-                          {t.admin.overview.roadmapSubtitle}
+                          Directly bound to your existing tables and public storage bucket with Row Level Security enforced.
                         </p>
                       </div>
 
                       <div className="divide-y divide-slate-800/80 text-xs">
-                        {t.admin.overview.roadmapItems.map((item) => (
-                          <div
-                            key={item.name}
-                            className="flex items-center justify-between gap-4 py-3"
-                          >
-                            <span className="text-slate-200">{item.name}</span>
-                            <span className="font-mono text-indigo-300 whitespace-nowrap">
-                              {item.status}
-                            </span>
-                          </div>
-                        ))}
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <span className="font-mono text-slate-200">public.admin_users</span>
+                          <span className="text-emerald-400">Admin Auth Verification</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <span className="font-mono text-slate-200">public.categories</span>
+                          <span className="text-slate-400">
+                            {workspace.categories.length} rows
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <span className="font-mono text-slate-200">public.products</span>
+                          <span className="text-slate-400">
+                            {workspace.products.length} rows
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <span className="font-mono text-slate-200">
+                            storage: product-images
+                          </span>
+                          <span className="text-indigo-300">image_path + getPublicUrl()</span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -622,10 +685,10 @@ export function AdminPage() {
                             {t.admin.products.colPrice}
                           </th>
                           <th className="px-4 py-3 text-start font-semibold">
-                            {t.admin.products.colDuration}
-                          </th>
-                          <th className="px-4 py-3 text-start font-semibold">
                             {t.admin.products.colStock}
+                          </th>
+                          <th className="px-4 py-3 text-end font-semibold">
+                            {t.admin.products.colOrder}
                           </th>
                           <th className="px-4 py-3 text-start font-semibold">
                             {t.admin.products.colStatus}
@@ -643,122 +706,196 @@ export function AdminPage() {
                             </td>
                           </tr>
                         ) : (
-                          filteredProducts.map((prod) => (
-                            <tr
-                              key={prod.id}
-                              className="transition-colors hover:bg-slate-800/30"
-                            >
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-3">
-                                  <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-slate-800">
-                                    <ProductImage
-                                      src={prod.image_url}
-                                      alt={prod.name_en}
-                                      aspectClass="aspect-[4/3]"
+                          filteredProducts.map((prod) => {
+                            const stockStatus = deriveStockStatus(prod.stock_quantity);
+                            const draftVal = stockDrafts[prod.id];
+                            const hasDraft =
+                              draftVal !== undefined &&
+                              draftVal !== String(prod.stock_quantity);
+                            const prodIdx = sortedProducts.findIndex(
+                              (p) => p.id === prod.id
+                            );
+
+                            return (
+                              <tr
+                                key={prod.id}
+                                className="transition-colors hover:bg-slate-800/30"
+                              >
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-3">
+                                    <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-slate-800">
+                                      <ProductImage
+                                        src={prod.image_url}
+                                        alt={prod.name_en}
+                                        aspectClass="aspect-[4/3]"
+                                      />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="font-medium text-white truncate max-w-[220px]">
+                                        {lang === 'ar' ? prod.name_ar : prod.name_en}
+                                      </div>
+                                      <div className="text-[11px] text-slate-500 truncate max-w-[220px]">
+                                        {lang === 'ar' ? prod.name_en : prod.name_ar}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-slate-300">
+                                  {prod.category
+                                    ? lang === 'ar'
+                                      ? prod.category.name_ar
+                                      : prod.category.name_en
+                                    : '—'}
+                                </td>
+                                <td className="px-4 py-3 text-end font-mono font-tabular text-white whitespace-nowrap">
+                                  {formatCurrency(prod.price, prod.currency)}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        isReadOnly ||
+                                        savingStockId === prod.id ||
+                                        prod.stock_quantity <= 0
+                                      }
+                                      onClick={() =>
+                                        handleUpdateStock(
+                                          prod.id,
+                                          Math.max(0, prod.stock_quantity - 1)
+                                        )
+                                      }
+                                      aria-label={`Decrease stock for ${prod.name_en}`}
+                                      className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-800 bg-[#090C15] text-slate-300 hover:border-slate-700 hover:text-white disabled:opacity-35"
+                                    >
+                                      <Minus className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      step={1}
+                                      disabled={isReadOnly || savingStockId === prod.id}
+                                      value={draftVal ?? String(prod.stock_quantity)}
+                                      onChange={(e) =>
+                                        setStockDrafts((prev) => ({
+                                          ...prev,
+                                          [prod.id]: e.target.value,
+                                        }))
+                                      }
+                                      aria-label={`Stock quantity for ${prod.name_en}`}
+                                      className={`h-7 w-16 rounded border border-slate-800 bg-[#090C15] px-2 text-center font-mono text-xs font-tabular focus:border-indigo-500 focus:outline-none disabled:opacity-60 ${
+                                        stockStatus === 'in_stock'
+                                          ? 'text-emerald-400'
+                                          : stockStatus === 'limited'
+                                          ? 'text-amber-400'
+                                          : 'text-rose-400'
+                                      }`}
                                     />
+                                    <button
+                                      type="button"
+                                      disabled={isReadOnly || savingStockId === prod.id}
+                                      onClick={() =>
+                                        handleUpdateStock(
+                                          prod.id,
+                                          prod.stock_quantity + 1
+                                        )
+                                      }
+                                      aria-label={`Increase stock for ${prod.name_en}`}
+                                      className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-800 bg-[#090C15] text-slate-300 hover:border-slate-700 hover:text-white disabled:opacity-35"
+                                    >
+                                      <Plus className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                    {hasDraft && (
+                                      <button
+                                        type="button"
+                                        disabled={isReadOnly || savingStockId === prod.id}
+                                        onClick={() =>
+                                          handleUpdateStock(prod.id, Number(draftVal))
+                                        }
+                                        aria-label={`Save stock for ${prod.name_en}`}
+                                        className="inline-flex h-7 w-7 items-center justify-center rounded bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-40"
+                                      >
+                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </button>
+                                    )}
                                   </div>
-                                  <div className="min-w-0">
-                                    <div className="font-medium text-white truncate max-w-[220px]">
-                                      {lang === 'ar' ? prod.name_ar : prod.name_en}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
-                                      <span>{prod.sku || prod.slug}</span>
-                                      {prod.is_featured && (
-                                        <>
-                                          <span aria-hidden="true">·</span>
-                                          <span className="text-indigo-300">
-                                            {t.catalog.featuredLabel}
-                                          </span>
-                                        </>
-                                      )}
-                                    </div>
+                                </td>
+                                <td className="px-4 py-3 text-end">
+                                  <div className="inline-flex items-center gap-1 font-mono text-slate-300 font-tabular">
+                                    <span>{prod.sort_order}</span>
+                                    <button
+                                      type="button"
+                                      disabled={isReadOnly || prodIdx <= 0}
+                                      onClick={() => handleMoveProduct(prod, -1)}
+                                      aria-label={`Move ${prod.name_en} up`}
+                                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        isReadOnly ||
+                                        prodIdx === -1 ||
+                                        prodIdx >= sortedProducts.length - 1
+                                      }
+                                      onClick={() => handleMoveProduct(prod, 1)}
+                                      aria-label={`Move ${prod.name_en} down`}
+                                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                                    </button>
                                   </div>
-                                </div>
-                              </td>
-                              <td className="px-4 py-3 text-slate-300">
-                                {prod.category
-                                  ? lang === 'ar'
-                                    ? prod.category.name_ar
-                                    : prod.category.name_en
-                                  : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-end font-mono font-tabular">
-                                <div className="text-white">
-                                  {formatCurrency(prod.price)}
-                                </div>
-                                {prod.compare_at_price &&
-                                  prod.compare_at_price > prod.price && (
-                                    <div className="text-[11px] text-slate-500 line-through">
-                                      {formatCurrency(prod.compare_at_price)}
-                                    </div>
-                                  )}
-                              </td>
-                              <td className="px-4 py-3 text-slate-300">{prod.duration}</td>
-                              <td className="px-4 py-3">
-                                <span
-                                  className={
-                                    prod.stock_status === 'in_stock'
-                                      ? 'text-emerald-400'
-                                      : prod.stock_status === 'limited'
-                                      ? 'text-amber-400'
-                                      : 'text-rose-400'
-                                  }
-                                >
-                                  {prod.stock_status === 'in_stock'
-                                    ? t.catalog.stockInStock
-                                    : prod.stock_status === 'limited'
-                                    ? t.catalog.stockLimited
-                                    : t.catalog.stockOutOfStock}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3">
-                                <button
-                                  type="button"
-                                  disabled={isReadOnly}
-                                  onClick={() =>
-                                    handleToggleProductActive(prod.id, prod.is_active)
-                                  }
-                                  className={`text-xs font-medium disabled:opacity-60 ${
-                                    prod.is_active
-                                      ? 'text-emerald-400 hover:text-emerald-300'
-                                      : 'text-slate-500 hover:text-slate-300'
-                                  }`}
-                                >
-                                  {prod.is_active
-                                    ? t.admin.products.active
-                                    : t.admin.products.hidden}
-                                </button>
-                              </td>
-                              <td className="px-4 py-3 text-end">
-                                <div className="inline-flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setProductModalState({
-                                        open: true,
-                                        editing: prod,
-                                      })
-                                    }
-                                    aria-label={`${t.admin.products.editAction} ${prod.name_en}`}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </button>
+                                </td>
+                                <td className="px-4 py-3">
                                   <button
                                     type="button"
                                     disabled={isReadOnly}
                                     onClick={() =>
-                                      setPendingDelete({ type: 'product', item: prod })
+                                      handleToggleProductActive(prod.id, prod.is_active)
                                     }
-                                    aria-label={`${t.admin.products.deleteAction} ${prod.name_en}`}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-35 disabled:hover:bg-transparent"
+                                    className={`text-xs font-medium disabled:opacity-60 ${
+                                      prod.is_active
+                                        ? 'text-emerald-400 hover:text-emerald-300'
+                                        : 'text-slate-500 hover:text-slate-300'
+                                    }`}
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {prod.is_active
+                                      ? t.admin.products.active
+                                      : t.admin.products.hidden}
                                   </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))
+                                </td>
+                                <td className="px-4 py-3 text-end">
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setProductModalState({
+                                          open: true,
+                                          editing: prod,
+                                        })
+                                      }
+                                      aria-label={`${t.admin.products.editAction} ${prod.name_en}`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isReadOnly}
+                                      onClick={() =>
+                                        setPendingDelete({ type: 'product', item: prod })
+                                      }
+                                      aria-label={`${t.admin.products.deleteAction} ${prod.name_en}`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-35 disabled:hover:bg-transparent"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
                         )}
                       </tbody>
                     </table>
@@ -773,16 +910,6 @@ export function AdminPage() {
                     <h1 className="text-xl font-bold text-white">
                       {t.admin.categories.heading}
                     </h1>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCategoryModalState({ open: true, editing: null })
-                      }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:from-indigo-500 hover:to-violet-500"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      <span>{t.admin.categories.addButton}</span>
-                    </button>
                   </div>
 
                   <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
@@ -828,7 +955,7 @@ export function AdminPage() {
                               </td>
                               <td className="px-4 py-3 text-end">
                                 <div className="inline-flex items-center gap-1.5 font-mono text-slate-300 font-tabular">
-                                  <span>{cat.display_order}</span>
+                                  <span>{cat.sort_order}</span>
                                   <button
                                     type="button"
                                     disabled={isReadOnly || index === 0}
@@ -873,12 +1000,7 @@ export function AdminPage() {
                                 <div className="inline-flex items-center gap-1">
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      setCategoryModalState({
-                                        open: true,
-                                        editing: cat,
-                                      })
-                                    }
+                                    onClick={() => setEditingCategory(cat)}
                                     aria-label={`${t.admin.products.editAction} ${cat.name_en}`}
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
                                   >
@@ -905,342 +1027,34 @@ export function AdminPage() {
                   </div>
                 </div>
               )}
-
-              {/* ORDERS TAB */}
-              {activeTab === 'orders' && (
-                <div className="space-y-5">
-                  <div>
-                    <h1 className="text-xl font-bold text-white">
-                      {t.admin.orders.heading}
-                    </h1>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {t.admin.orders.subtitle}
-                    </p>
-                  </div>
-
-                  {workspace.orders.length === 0 ? (
-                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] px-6 py-14 text-center">
-                      <h2 className="text-base font-semibold text-white">
-                        {t.admin.orders.emptyTitle}
-                      </h2>
-                      <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-400">
-                        {t.admin.orders.emptyDescription}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
-                      <table className="w-full text-start text-xs">
-                        <thead className="border-b border-slate-800 bg-[#0D1220] text-slate-400">
-                          <tr>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.orders.colOrderNumber}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.orders.colCustomer}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.orders.colChannel}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.orders.colPayment}
-                            </th>
-                            <th className="px-4 py-3 text-end font-semibold">
-                              {t.admin.orders.colTotal}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.orders.colStatus}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/70">
-                          {workspace.orders.map((ord) => (
-                            <tr key={ord.id} className="hover:bg-slate-800/30">
-                              <td className="px-4 py-3 font-mono text-white">
-                                {ord.order_number}
-                              </td>
-                              <td className="px-4 py-3 text-slate-300">
-                                {ord.telegram_handle || '—'}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-slate-400">
-                                {ord.fulfillment_channel}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-slate-400">
-                                {ord.payment_method}
-                              </td>
-                              <td className="px-4 py-3 text-end font-mono text-white font-tabular">
-                                {formatCurrency(ord.total_amount, ord.currency)}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-indigo-300">
-                                {ord.status}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* CUSTOMERS TAB */}
-              {activeTab === 'customers' && (
-                <div className="space-y-5">
-                  <div>
-                    <h1 className="text-xl font-bold text-white">
-                      {t.admin.customers.heading}
-                    </h1>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {t.admin.customers.subtitle}
-                    </p>
-                  </div>
-
-                  {workspace.customers.length === 0 ? (
-                    <div className="rounded-xl border border-slate-800/80 bg-[#101524] px-6 py-14 text-center">
-                      <h2 className="text-base font-semibold text-white">
-                        {t.admin.customers.emptyTitle}
-                      </h2>
-                      <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-400">
-                        {t.admin.customers.emptyDescription}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
-                      <table className="w-full text-start text-xs">
-                        <thead className="border-b border-slate-800 bg-[#0D1220] text-slate-400">
-                          <tr>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.customers.colName}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.customers.colTelegram}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.customers.colEmail}
-                            </th>
-                            <th className="px-4 py-3 text-start font-semibold">
-                              {t.admin.customers.colLanguage}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/70">
-                          {workspace.customers.map((cust) => (
-                            <tr key={cust.id} className="hover:bg-slate-800/30">
-                              <td className="px-4 py-3 font-medium text-white">
-                                {cust.full_name || '—'}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-indigo-300">
-                                {cust.telegram_username ? `@${cust.telegram_username}` : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-slate-300">
-                                {cust.email || '—'}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-slate-400">
-                                {cust.preferred_language}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* SETTINGS TAB */}
-              {activeTab === 'settings' && (
-                <div className="max-w-2xl space-y-8">
-                  <div>
-                    <h1 className="text-xl font-bold text-white">
-                      {t.admin.settings.heading}
-                    </h1>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {t.admin.settings.subtitle}
-                    </p>
-                  </div>
-
-                  {settingsSavedMsg && (
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-4 py-3 text-xs text-emerald-200">
-                      {settingsSavedMsg}
-                    </div>
-                  )}
-
-                  <form
-                    onSubmit={handleSaveSettings}
-                    className="rounded-xl border border-slate-800/80 bg-[#101524] p-6 space-y-4"
-                  >
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-300">
-                          {t.admin.settings.storeName}
-                        </label>
-                        <input
-                          type="text"
-                          value={settingsForm.store_name}
-                          onChange={(e) =>
-                            setSettingsForm((s) => ({ ...s, store_name: e.target.value }))
-                          }
-                          disabled={isReadOnly}
-                          className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-300">
-                          {t.admin.settings.telegramHandle}
-                        </label>
-                        <input
-                          type="text"
-                          value={settingsForm.telegram_handle}
-                          onChange={(e) =>
-                            setSettingsForm((s) => ({
-                              ...s,
-                              telegram_handle: e.target.value,
-                            }))
-                          }
-                          disabled={isReadOnly}
-                          className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-300">
-                          {t.admin.settings.currency}
-                        </label>
-                        <input
-                          type="text"
-                          value={settingsForm.default_currency}
-                          onChange={(e) =>
-                            setSettingsForm((s) => ({
-                              ...s,
-                              default_currency: e.target.value.toUpperCase().slice(0, 6),
-                            }))
-                          }
-                          disabled={isReadOnly}
-                          className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-300">
-                          {t.admin.settings.defaultLanguage}
-                        </label>
-                        <select
-                          value={settingsForm.default_language}
-                          onChange={(e) =>
-                            setSettingsForm((s) => ({
-                              ...s,
-                              default_language: e.target.value as Language,
-                            }))
-                          }
-                          disabled={isReadOnly}
-                          className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                        >
-                          <option value="en">English (EN)</option>
-                          <option value="ar">العربية (AR)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-medium text-slate-300">
-                        {t.admin.settings.announcementEn}
-                      </label>
-                      <input
-                        type="text"
-                        value={settingsForm.announcement_en}
-                        onChange={(e) =>
-                          setSettingsForm((s) => ({
-                            ...s,
-                            announcement_en: e.target.value,
-                          }))
-                        }
-                        disabled={isReadOnly}
-                        className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-medium text-slate-300">
-                        {t.admin.settings.announcementAr}
-                      </label>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        value={settingsForm.announcement_ar}
-                        onChange={(e) =>
-                          setSettingsForm((s) => ({
-                            ...s,
-                            announcement_ar: e.target.value,
-                          }))
-                        }
-                        disabled={isReadOnly}
-                        className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white disabled:opacity-60 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="pt-2">
-                      <button
-                        type="submit"
-                        disabled={isReadOnly}
-                        className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
-                      >
-                        {t.admin.settings.saveSettings}
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* Future Phase Feature Flags */}
-                  <div className="rounded-xl border border-slate-800/80 bg-[#101524] p-6 space-y-4">
-                    <h2 className="text-sm font-semibold text-white">
-                      {t.admin.settings.futureFlagsTitle}
-                    </h2>
-                    <div className="divide-y divide-slate-800/80 text-xs">
-                      <div className="flex items-center justify-between py-3">
-                        <span className="text-slate-300">{t.admin.settings.usdtFlag}</span>
-                        <span className="font-mono text-slate-500">
-                          {t.admin.settings.plannedLabel}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between py-3">
-                        <span className="text-slate-300">
-                          {t.admin.settings.autoDeliveryFlag}
-                        </span>
-                        <span className="font-mono text-slate-500">
-                          {t.admin.settings.plannedLabel}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </>
           )}
         </main>
       </div>
 
-      {/* Create / Edit Product Modal */}
+      {/* Product Modal */}
       {productModalState.open && workspace && (
         <AdminProductModal
           categories={sortedCategories}
           initialProduct={productModalState.editing}
+          defaultSortOrder={nextProductSortOrder}
           readOnly={isReadOnly}
           onClose={() => setProductModalState({ open: false, editing: null })}
           onSubmit={handleSaveProduct}
         />
       )}
 
-      {/* Create / Edit Category Modal */}
-      {categoryModalState.open && workspace && (
+      {/* Category Edit Modal */}
+      {editingCategory && (
         <AdminCategoryModal
-          initialCategory={categoryModalState.editing}
-          defaultDisplayOrder={sortedCategories.length + 1}
+          category={editingCategory}
           readOnly={isReadOnly}
-          onClose={() => setCategoryModalState({ open: false, editing: null })}
+          onClose={() => setEditingCategory(null)}
           onSubmit={handleSaveCategory}
         />
       )}
 
-      {/* Destructive Delete Confirmation Dialog */}
+      {/* Delete Confirmation Dialog */}
       {pendingDelete && (
         <ConfirmDialog
           title={
@@ -1257,7 +1071,7 @@ export function AdminPage() {
           cancelLabel={t.admin.products.cancel}
           busy={deleting}
           onConfirm={handleConfirmDelete}
-          onCancel={() => setPendingDelete(null)}
+          onCancel={() => !deleting && setPendingDelete(null)}
         />
       )}
     </div>

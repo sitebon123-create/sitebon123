@@ -12,32 +12,23 @@ import {
 } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useLanguage } from '../context/LanguageContext';
-import {
-  getCategories,
-  getFeaturedProducts,
-  getProducts,
-} from '../services/catalogService';
+import { getCategories, getProducts } from '../services/catalogService';
 import type { Category, Product } from '../types/database';
 import { ProductImage } from '../components/common/ProductImage';
 import { FaqAccordion } from '../components/store/FaqAccordion';
 import { ProductCard } from '../components/store/ProductCard';
 
-type ShowcaseTab = 'featured' | 'bestsellers' | 'latest';
+type ShowcaseTab = 'featured' | 'in_stock' | 'latest';
 
-function getCategoryIcon(iconName: string) {
-  switch (iconName) {
-    case 'Cpu':
-      return Cpu;
-    case 'PenTool':
-      return PenTool;
-    case 'Film':
-      return Film;
-    case 'KeyRound':
-      return KeyRound;
-    case 'Layers':
-    default:
-      return Layers;
+function getCategoryIconBySlug(slug: string) {
+  const lower = slug.toLowerCase();
+  if (lower.includes('ai')) return Cpu;
+  if (lower.includes('design') || lower.includes('graphic')) return PenTool;
+  if (lower.includes('video') || lower.includes('edit')) return Film;
+  if (lower.includes('other') || lower.includes('key') || lower.includes('vault')) {
+    return KeyRound;
   }
+  return Layers;
 }
 
 export function HomePage() {
@@ -46,7 +37,6 @@ export function HomePage() {
 
   const [heroSearch, setHeroSearch] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
-  const [featuredProductsList, setFeaturedProductsList] = useState<Product[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,16 +49,14 @@ export function HomePage() {
 
     Promise.all([
       getCategories(),
-      getFeaturedProducts(6),
-      getProducts({ sort: 'featured', page: 1, pageSize: 24 }),
+      getProducts({ sort: 'order', page: 1, pageSize: 24 }),
     ])
-      .then(([catRes, featRes, prodRes]) => {
+      .then(([catRes, prodRes]) => {
         if (!mounted) return;
-        if (catRes.error || featRes.error || prodRes.error) {
-          setError(catRes.error || featRes.error || prodRes.error);
+        if (catRes.error || prodRes.error) {
+          setError(catRes.error || prodRes.error);
         }
         setCategories(catRes.data);
-        setFeaturedProductsList(featRes.data);
         setProducts(prodRes.data);
         setLoading(false);
       })
@@ -91,19 +79,13 @@ export function HomePage() {
     return map;
   }, [products]);
 
-  const featuredProducts = useMemo(
-    () =>
-      featuredProductsList.length > 0
-        ? featuredProductsList
-        : products.filter((p) => p.is_featured).slice(0, 6),
-    [featuredProductsList, products]
-  );
+  const orderedProducts = useMemo(() => products.slice(0, 6), [products]);
 
-  const bestSellingProducts = useMemo(
+  const availableNowProducts = useMemo(
     () =>
       [...products]
-        .filter((p) => p.is_best_seller)
-        .sort((a, b) => b.popularity_score - a.popularity_score)
+        .filter((p) => p.stock_quantity > 0)
+        .sort((a, b) => b.stock_quantity - a.stock_quantity)
         .slice(0, 6),
     [products]
   );
@@ -111,19 +93,22 @@ export function HomePage() {
   const latestProducts = useMemo(
     () =>
       [...products]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        )
         .slice(0, 6),
     [products]
   );
 
   const displayedShowcaseProducts = useMemo(() => {
-    if (activeCollection === 'bestsellers') return bestSellingProducts;
+    if (activeCollection === 'in_stock') return availableNowProducts;
     if (activeCollection === 'latest') return latestProducts;
-    return featuredProducts.length > 0 ? featuredProducts : products.slice(0, 6);
-  }, [activeCollection, bestSellingProducts, latestProducts, featuredProducts, products]);
+    return orderedProducts;
+  }, [activeCollection, availableNowProducts, latestProducts, orderedProducts]);
 
   const activeCollectionCopy = useMemo(() => {
-    if (activeCollection === 'bestsellers') {
+    if (activeCollection === 'in_stock') {
       return {
         title: t.home.bestSellersTitle,
         subtitle: t.home.bestSellersSubtitle,
@@ -277,11 +262,11 @@ export function HomePage() {
             ? Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-36 animate-pulse rounded-xl border border-slate-800/70 bg-[#101524]"
+                  className="h-32 animate-pulse rounded-xl border border-slate-800/70 bg-[#101524]"
                 />
               ))
             : categories.map((cat) => {
-                const Icon = getCategoryIcon(cat.icon_name);
+                const Icon = getCategoryIconBySlug(cat.slug);
                 const count = categoryCounts[cat.id] ?? 0;
                 return (
                   <Link
@@ -298,12 +283,12 @@ export function HomePage() {
                         {count} {t.home.itemsCount}
                       </span>
                     </div>
-                    <div className="mt-5 space-y-1.5">
+                    <div className="mt-5 space-y-1">
                       <h3 className="text-sm font-semibold text-white transition-colors group-hover:text-indigo-300">
                         {lang === 'ar' ? cat.name_ar : cat.name_en}
                       </h3>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
-                        {lang === 'ar' ? cat.description_ar : cat.description_en}
+                      <p className="font-mono text-[11px] text-slate-500 truncate">
+                        /{cat.slug}
                       </p>
                     </div>
                   </Link>
@@ -312,7 +297,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Curated Collections: Featured / Best-Selling / Latest */}
+      {/* 3. Curated Collections */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="space-y-2">
@@ -324,7 +309,6 @@ export function HomePage() {
             </p>
           </div>
 
-          {/* Segmented Collection Selector */}
           <div
             role="tablist"
             aria-label="Product collections"
@@ -333,7 +317,7 @@ export function HomePage() {
             {(
               [
                 { id: 'featured', label: t.home.featuredTitle },
-                { id: 'bestsellers', label: t.home.bestSellersTitle },
+                { id: 'in_stock', label: t.home.bestSellersTitle },
                 { id: 'latest', label: t.home.latestTitle },
               ] as { id: ShowcaseTab; label: string }[]
             ).map((tab) => {

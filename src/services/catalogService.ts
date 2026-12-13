@@ -1,45 +1,40 @@
-import { STORE_CONFIG } from '../config/store';
+import { PREVIEW_CATEGORIES, PREVIEW_PRODUCTS } from '../data/previewCatalog';
 import {
-  PREVIEW_CATEGORIES,
-  PREVIEW_PRODUCTS,
-  PREVIEW_STORE_SETTINGS,
-} from '../data/previewCatalog';
-import { isSupabaseConfigured, supabase, supabaseEnv } from '../lib/supabase';
+  formatSupabaseError,
+  isSupabaseConfigured,
+  supabase,
+  supabaseEnv,
+} from '../lib/supabase';
 import type {
   Category,
-  DurationOption,
   PaginatedServiceResult,
   Product,
-  ProductImageRecord,
   ProductQueryParams,
   ProductSortOption,
   ServiceResult,
-  StoreSettings,
 } from '../types/database';
+import { resolveProductImageUrl } from './storageService';
 
 const DEFAULT_PAGE_SIZE = 9;
 
+const CATEGORY_SELECT_COLUMNS =
+  'id, name_ar, name_en, slug, is_active, sort_order, created_at, updated_at';
+
 const PRODUCT_SELECT_COLUMNS = `
-  id, slug, sku, name_en, name_ar, description_en, description_ar,
-  features_en, features_ar, price, compare_at_price, category_id,
-  image_url, image_path, duration, duration_options, stock_status, is_featured,
-  is_best_seller, is_active, popularity_score, delivery_type, created_at, updated_at,
+  id, category_id, name_ar, name_en, description_ar, description_en,
+  price, currency, stock_quantity, image_path, is_active, sort_order,
+  created_at, updated_at,
   categories ( id, slug, name_en, name_ar )
 `;
 
 function canUseDevPreview(): boolean {
-  // Never silently fall back to preview data in production builds
   return !isSupabaseConfigured && !supabaseEnv.isProduction;
 }
 
 function unconfiguredProductionError(): string {
-  return 'Supabase is not configured for production. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+  return 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
 }
 
-/**
- * Sanitizes free-text search terms for PostgREST `.or()` ilike filters so
- * commas, parentheses, or wildcards cannot corrupt filter syntax.
- */
 function sanitizeSearchTerm(input: string): string {
   return input
     .trim()
@@ -48,74 +43,34 @@ function sanitizeSearchTerm(input: string): string {
     .slice(0, 80);
 }
 
-function normalizeStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string');
-}
-
-function normalizeDurationOptions(
-  value: unknown,
-  fallbackDuration: string,
-  fallbackPrice: number,
-  fallbackCompare: number | null
-): DurationOption[] {
-  if (Array.isArray(value) && value.length > 0) {
-    const valid = value.filter(
-      (item): item is DurationOption =>
-        typeof item === 'object' &&
-        item !== null &&
-        typeof (item as DurationOption).label_en === 'string' &&
-        typeof (item as DurationOption).price === 'number'
-    );
-    if (valid.length > 0) return valid;
-  }
-  return [
-    {
-      label_en: fallbackDuration || '1 Month',
-      label_ar: fallbackDuration || 'شهر واحد',
-      price: fallbackPrice,
-      compare_at_price: fallbackCompare,
-    },
-  ];
-}
-
-function resolveProductImage(imageUrl: string | null | undefined, categorySlug?: string): string {
-  if (imageUrl && imageUrl.trim().length > 0) {
-    return imageUrl.trim();
-  }
-  if (categorySlug && STORE_CONFIG.categoryImages[categorySlug]) {
-    return STORE_CONFIG.categoryImages[categorySlug];
-  }
-  return STORE_CONFIG.categoryImages['other-digital-products'];
-}
-
 function mapSupabaseProduct(raw: Record<string, unknown>): Product {
   const categoryObj = Array.isArray(raw.categories)
     ? (raw.categories[0] as Record<string, unknown> | undefined)
     : (raw.categories as Record<string, unknown> | undefined);
 
-  const categorySlug = typeof categoryObj?.slug === 'string' ? categoryObj.slug : undefined;
-  const price = Number(raw.price ?? 0);
-  const compareAt = raw.compare_at_price != null ? Number(raw.compare_at_price) : null;
-  const duration = typeof raw.duration === 'string' ? raw.duration : '1 Month';
-
-  const gallery = Array.isArray(raw.product_images)
-    ? (raw.product_images as ProductImageRecord[]).sort((a, b) => a.sort_order - b.sort_order)
-    : [];
+  const categorySlug =
+    typeof categoryObj?.slug === 'string' ? categoryObj.slug : undefined;
+  const imagePath =
+    typeof raw.image_path === 'string' && raw.image_path.trim().length > 0
+      ? raw.image_path.trim()
+      : null;
 
   return {
     id: String(raw.id),
-    slug: String(raw.slug ?? raw.id),
-    sku: typeof raw.sku === 'string' ? raw.sku : null,
-    name_en: String(raw.name_en ?? ''),
-    name_ar: String(raw.name_ar ?? raw.name_en ?? ''),
-    description_en: String(raw.description_en ?? ''),
-    description_ar: String(raw.description_ar ?? raw.description_en ?? ''),
-    features_en: normalizeStringArray(raw.features_en),
-    features_ar: normalizeStringArray(raw.features_ar),
-    price,
-    compare_at_price: compareAt,
     category_id: String(raw.category_id ?? ''),
+    name_ar: String(raw.name_ar ?? raw.name_en ?? ''),
+    name_en: String(raw.name_en ?? raw.name_ar ?? ''),
+    description_ar: String(raw.description_ar ?? ''),
+    description_en: String(raw.description_en ?? ''),
+    price: Number(raw.price ?? 0),
+    currency: typeof raw.currency === 'string' && raw.currency.trim() ? raw.currency.trim() : 'USD',
+    stock_quantity: Math.max(0, Math.floor(Number(raw.stock_quantity ?? 0))),
+    image_path: imagePath,
+    image_url: resolveProductImageUrl(imagePath, categorySlug),
+    is_active: Boolean(raw.is_active),
+    sort_order: Number(raw.sort_order ?? 0),
+    created_at: String(raw.created_at ?? new Date().toISOString()),
+    updated_at: String(raw.updated_at ?? raw.created_at ?? new Date().toISOString()),
     category: categoryObj
       ? {
           id: String(categoryObj.id),
@@ -124,19 +79,6 @@ function mapSupabaseProduct(raw: Record<string, unknown>): Product {
           name_ar: String(categoryObj.name_ar),
         }
       : undefined,
-    image_url: resolveProductImage(raw.image_url as string | null, categorySlug),
-    image_path: typeof raw.image_path === 'string' ? raw.image_path : null,
-    gallery,
-    duration,
-    duration_options: normalizeDurationOptions(raw.duration_options, duration, price, compareAt),
-    stock_status: (raw.stock_status as Product['stock_status']) ?? 'in_stock',
-    is_featured: Boolean(raw.is_featured),
-    is_best_seller: Boolean(raw.is_best_seller),
-    is_active: Boolean(raw.is_active),
-    popularity_score: Number(raw.popularity_score ?? 0),
-    delivery_type: (raw.delivery_type as Product['delivery_type']) ?? 'manual_telegram',
-    created_at: String(raw.created_at ?? new Date().toISOString()),
-    updated_at: typeof raw.updated_at === 'string' ? raw.updated_at : undefined,
   };
 }
 
@@ -149,12 +91,7 @@ function applyPreviewFiltersAndPagination(
   if (params.categorySlug && params.categorySlug !== 'all') {
     result = result.filter((p) => p.category?.slug === params.categorySlug);
   }
-  if (params.featuredOnly) {
-    result = result.filter((p) => p.is_featured);
-  }
-  if (params.bestSellersOnly) {
-    result = result.filter((p) => p.is_best_seller);
-  }
+
   if (params.search && params.search.trim().length > 0) {
     const q = params.search.trim().toLowerCase();
     result = result.filter(
@@ -162,10 +99,7 @@ function applyPreviewFiltersAndPagination(
         p.name_en.toLowerCase().includes(q) ||
         p.name_ar.toLowerCase().includes(q) ||
         p.description_en.toLowerCase().includes(q) ||
-        p.description_ar.toLowerCase().includes(q) ||
-        (p.sku?.toLowerCase().includes(q) ?? false) ||
-        (p.category?.name_en.toLowerCase().includes(q) ?? false) ||
-        (p.category?.name_ar.toLowerCase().includes(q) ?? false)
+        p.description_ar.toLowerCase().includes(q)
     );
   }
 
@@ -176,20 +110,14 @@ function applyPreviewFiltersAndPagination(
     case 'price_desc':
       result = [...result].sort((a, b) => b.price - a.price);
       break;
-    case 'popular':
-      result = [...result].sort((a, b) => b.popularity_score - a.popularity_score);
-      break;
     case 'latest':
       result = [...result].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
       break;
-    case 'featured':
+    case 'order':
     default:
-      result = [...result].sort((a, b) => {
-        if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
-        return b.popularity_score - a.popularity_score;
-      });
+      result = [...result].sort((a, b) => a.sort_order - b.sort_order);
       break;
   }
 
@@ -212,7 +140,7 @@ function applyPreviewFiltersAndPagination(
 }
 
 /**
- * Fetches active categories ordered by display_order ASC.
+ * Fetches active public categories ordered by sort_order ASC.
  */
 export async function getCategories(): Promise<ServiceResult<Category[]>> {
   if (!isSupabaseConfigured || !supabase) {
@@ -221,7 +149,7 @@ export async function getCategories(): Promise<ServiceResult<Category[]>> {
     }
     return {
       data: PREVIEW_CATEGORIES.filter((c) => c.is_active).sort(
-        (a, b) => a.display_order - b.display_order
+        (a, b) => a.sort_order - b.sort_order
       ),
       source: 'preview',
       error: null,
@@ -231,17 +159,15 @@ export async function getCategories(): Promise<ServiceResult<Category[]>> {
   try {
     const { data, error } = await supabase
       .from('categories')
-      .select(
-        'id, slug, name_en, name_ar, description_en, description_ar, image_url, icon_name, display_order, is_active, created_at, updated_at'
-      )
+      .select(CATEGORY_SELECT_COLUMNS)
       .eq('is_active', true)
-      .order('display_order', { ascending: true });
+      .order('sort_order', { ascending: true });
 
     if (error) {
       return {
         data: [],
         source: 'supabase',
-        error: error.message || 'Failed to load categories from Supabase.',
+        error: formatSupabaseError(error, 'Failed to load categories from Supabase.'),
       };
     }
 
@@ -260,7 +186,7 @@ export async function getCategories(): Promise<ServiceResult<Category[]>> {
 }
 
 /**
- * Fetches paginated active products from Supabase with filtering, sorting, and search.
+ * Fetches paginated active products from Supabase using the exact existing columns.
  */
 export async function getProducts(
   params: ProductQueryParams = {}
@@ -301,7 +227,7 @@ export async function getProducts(
           pageSize,
           totalPages: 1,
           source: 'supabase',
-          error: catErr.message || 'Failed to resolve category filter.',
+          error: formatSupabaseError(catErr, 'Failed to resolve category filter.'),
         };
       }
 
@@ -328,21 +254,11 @@ export async function getProducts(
       query = query.eq('category_id', categoryIdFilter);
     }
 
-    if (params.featuredOnly) {
-      query = query.eq('is_featured', true);
-    }
-
-    if (params.bestSellersOnly) {
-      query = query.eq('is_best_seller', true);
-    }
-
     if (params.search && params.search.trim().length > 0) {
       const cleanTerm = sanitizeSearchTerm(params.search);
       if (cleanTerm) {
         const pattern = `%${cleanTerm}%`;
-        query = query.or(
-          `name_en.ilike.${pattern},name_ar.ilike.${pattern},description_en.ilike.${pattern},description_ar.ilike.${pattern},sku.ilike.${pattern}`
-        );
+        query = query.or(`name_en.ilike.${pattern},name_ar.ilike.${pattern}`);
       }
     }
 
@@ -353,17 +269,14 @@ export async function getProducts(
       case 'price_desc':
         query = query.order('price', { ascending: false });
         break;
-      case 'popular':
-        query = query.order('popularity_score', { ascending: false });
-        break;
       case 'latest':
         query = query.order('created_at', { ascending: false });
         break;
-      case 'featured':
+      case 'order':
       default:
         query = query
-          .order('is_featured', { ascending: false })
-          .order('popularity_score', { ascending: false });
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false });
         break;
     }
 
@@ -379,7 +292,7 @@ export async function getProducts(
         pageSize,
         totalPages: 1,
         source: 'supabase',
-        error: error.message || 'Failed to load products from Supabase.',
+        error: formatSupabaseError(error, 'Failed to load products from Supabase.'),
       };
     }
 
@@ -412,12 +325,11 @@ export async function getProducts(
 }
 
 /**
- * Fetches featured active products directly from Supabase.
+ * Fetches priority active products ordered by sort_order ASC.
  */
 export async function getFeaturedProducts(limit = 6): Promise<ServiceResult<Product[]>> {
   const res = await getProducts({
-    featuredOnly: true,
-    sort: 'featured',
+    sort: 'order',
     page: 1,
     pageSize: limit,
   });
@@ -430,7 +342,7 @@ export async function getFeaturedProducts(limit = 6): Promise<ServiceResult<Prod
 }
 
 /**
- * Fetches active products belonging to a specific category slug with pagination.
+ * Fetches paginated active products belonging to a category slug.
  */
 export async function getProductsByCategory(
   categorySlug: string,
@@ -440,12 +352,12 @@ export async function getProductsByCategory(
     categorySlug,
     page: options.page ?? 1,
     pageSize: options.pageSize ?? DEFAULT_PAGE_SIZE,
-    sort: options.sort ?? 'featured',
+    sort: options.sort ?? 'order',
   });
 }
 
 /**
- * Searches active products across English & Arabic names, descriptions, and SKU.
+ * Searches active products by Arabic and English product names.
  */
 export async function searchProducts(
   queryText: string,
@@ -461,18 +373,18 @@ export async function searchProducts(
     categorySlug: options.categorySlug,
     page: options.page ?? 1,
     pageSize: options.pageSize ?? DEFAULT_PAGE_SIZE,
-    sort: options.sort ?? 'featured',
+    sort: options.sort ?? 'order',
   });
 }
 
 /**
- * Fetches a single active product by slug (or UUID fallback) including gallery images.
+ * Fetches a single active product by its exact `id`.
  */
-export async function getProductBySlug(
-  slugOrId: string
+export async function getProductById(
+  productId: string
 ): Promise<ServiceResult<Product | null>> {
-  const cleanKey = slugOrId.trim();
-  if (!cleanKey) {
+  const cleanId = productId.trim();
+  if (!cleanId) {
     return {
       data: null,
       source: isSupabaseConfigured ? 'supabase' : 'preview',
@@ -484,9 +396,7 @@ export async function getProductBySlug(
     if (!canUseDevPreview()) {
       return { data: null, source: 'supabase', error: unconfiguredProductionError() };
     }
-    const match = PREVIEW_PRODUCTS.find(
-      (p) => p.is_active && (p.slug === cleanKey || p.id === cleanKey)
-    );
+    const match = PREVIEW_PRODUCTS.find((p) => p.is_active && p.id === cleanId);
     return {
       data: match ?? null,
       source: 'preview',
@@ -494,29 +404,19 @@ export async function getProductBySlug(
     };
   }
 
-  const isUuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      cleanKey
-    );
-
   try {
     const { data, error } = await supabase
       .from('products')
-      .select(
-        `
-        ${PRODUCT_SELECT_COLUMNS},
-        product_images ( id, product_id, image_url, alt_en, alt_ar, sort_order )
-      `
-      )
+      .select(PRODUCT_SELECT_COLUMNS)
       .eq('is_active', true)
-      .eq(isUuid ? 'id' : 'slug', cleanKey)
+      .eq('id', cleanId)
       .maybeSingle();
 
     if (error) {
       return {
         data: null,
         source: 'supabase',
-        error: error.message || 'Failed to load product details from Supabase.',
+        error: formatSupabaseError(error, 'Failed to load product details from Supabase.'),
       };
     }
 
@@ -530,65 +430,6 @@ export async function getProductBySlug(
       data: null,
       source: 'supabase',
       error: err instanceof Error ? err.message : 'Network error loading product details.',
-    };
-  }
-}
-
-/** Backwards-compatible alias for getProductBySlug */
-export const getProductByIdOrSlug = getProductBySlug;
-
-export async function getStoreSettings(): Promise<ServiceResult<StoreSettings>> {
-  if (!isSupabaseConfigured || !supabase) {
-    if (!canUseDevPreview()) {
-      return {
-        data: PREVIEW_STORE_SETTINGS,
-        source: 'supabase',
-        error: unconfiguredProductionError(),
-      };
-    }
-    return {
-      data: PREVIEW_STORE_SETTINGS,
-      source: 'preview',
-      error: null,
-    };
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('store_settings')
-      .select('*')
-      .eq('id', 'default')
-      .maybeSingle();
-
-    if (error) {
-      return {
-        data: PREVIEW_STORE_SETTINGS,
-        source: 'supabase',
-        error: error.message,
-      };
-    }
-
-    if (!data) {
-      return {
-        data: PREVIEW_STORE_SETTINGS,
-        source: 'supabase',
-        error: null,
-      };
-    }
-
-    return {
-      data: {
-        ...PREVIEW_STORE_SETTINGS,
-        ...(data as unknown as Partial<StoreSettings>),
-      },
-      source: 'supabase',
-      error: null,
-    };
-  } catch (err) {
-    return {
-      data: PREVIEW_STORE_SETTINGS,
-      source: 'supabase',
-      error: err instanceof Error ? err.message : 'Network error loading store settings.',
     };
   }
 }

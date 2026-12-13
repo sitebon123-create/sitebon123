@@ -1,31 +1,17 @@
-import { useEffect, useState } from 'react';
 import { Clock, MessageSquare, Send } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useLanguage } from '../context/LanguageContext';
-import { getStoreSettings } from '../services/catalogService';
-import type { StoreSettings } from '../types/database';
 import { FaqAccordion } from '../components/store/FaqAccordion';
 
 export function ContactPage() {
   const { lang, t } = useLanguage();
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    getStoreSettings().then((res) => {
-      if (mounted) setSettings(res.data);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const telegramHandle = settings?.telegram_handle || STORE_CONFIG.telegramHandle;
-  const telegramHref = `https://t.me/${telegramHandle.replace(/^@+/, '')}`;
+  const telegramHandle = STORE_CONFIG.telegramHandle;
+  const telegramHref = STORE_CONFIG.telegramUrl;
   const supportHours =
     lang === 'ar'
-      ? settings?.support_hours_ar || 'يومياً من 09:00 صباحاً حتى 11:00 مساءً بتوقيت UTC'
-      : settings?.support_hours_en || 'Daily, 09:00 – 23:00 UTC';
+      ? 'يومياً من 09:00 صباحاً حتى 11:00 مساءً بتوقيت UTC'
+      : 'Daily, 09:00 – 23:00 UTC';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-16">

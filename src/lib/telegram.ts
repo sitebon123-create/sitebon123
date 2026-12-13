@@ -4,7 +4,7 @@ import type { Language } from '../types/database';
 export interface TelegramOrderPayload {
   productName: string;
   productId: string;
-  duration: string;
+  duration?: string;
   unitPrice: number;
   quantity: number;
   language: Language;
@@ -34,7 +34,7 @@ export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string
       '',
       `المنتج: ${productName}`,
       `معرّف المنتج: ${productId}`,
-      `مدة الاشتراك: ${duration}`,
+      ...(duration ? [`مدة الاشتراك: ${duration}`] : []),
       `السعر المعروض: ${formattedUnitPrice}`,
       `الكمية: ${safeQty}`,
       ...(safeQty > 1 ? [`الإجمالي التقديري: ${formattedTotal}`] : []),
@@ -48,7 +48,7 @@ export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string
     '',
     `Product: ${productName}`,
     `Product ID: ${productId}`,
-    `Subscription Duration: ${duration}`,
+    ...(duration ? [`Subscription Duration: ${duration}`] : []),
     `Displayed Price: ${formattedUnitPrice}`,
     `Quantity: ${safeQty}`,
     ...(safeQty > 1 ? [`Estimated Total: ${formattedTotal}`] : []),
@@ -58,9 +58,10 @@ export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string
 }
 
 export function buildTelegramOrderUrl(payload: TelegramOrderPayload): string {
-  const cleanHandle = (payload.telegramHandle || STORE_CONFIG.telegramHandle)
-    .replace(/^@+/, '')
-    .replace(/[^a-zA-Z0-9_]/g, '') || STORE_CONFIG.telegramHandle;
+  const cleanHandle =
+    (payload.telegramHandle || STORE_CONFIG.telegramHandle)
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9_]/g, '') || STORE_CONFIG.telegramHandle;
 
   const message = buildTelegramOrderMessage(payload);
   const encoded = encodeURIComponent(message);

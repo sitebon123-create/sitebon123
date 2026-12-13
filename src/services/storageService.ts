@@ -1,4 +1,5 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { STORE_CONFIG } from '../config/store';
+import { formatSupabaseError, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export const PRODUCT_IMAGES_BUCKET = 'product-images';
 export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -23,7 +24,11 @@ export interface StorageUploadResult {
 }
 
 export function validateProductImageFile(file: File): string | null {
-  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+  if (
+    !ALLOWED_IMAGE_MIME_TYPES.includes(
+      file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
+    )
+  ) {
     return 'Unsupported image format. Please upload JPG, PNG, WebP, or AVIF.';
   }
   if (file.size <= 0) {
@@ -35,27 +40,28 @@ export function validateProductImageFile(file: File): string | null {
   return null;
 }
 
-function buildSafeStoragePath(file: File, folder = 'products'): string {
+function buildUniqueStorageFilename(file: File, folder = 'products'): string {
   const ext = MIME_TO_EXT[file.type] || 'webp';
-  const safeRandom =
+  const uniqueId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  const timestamp = Date.now();
-  return `${folder}/${timestamp}-${safeRandom}.${ext}`;
+  return `${folder}/${Date.now()}-${uniqueId}.${ext}`;
 }
 
 /**
- * Extracts the bucket-relative object path from either a raw storage path
- * or a Supabase Storage public URL pointing to `product-images`.
+ * Extracts a relative object path inside `product-images` from either a raw path
+ * or a full Supabase Storage public URL.
  */
-export function extractStoragePathFromUrl(pathOrUrl?: string | null): string | null {
+export function extractStoragePath(pathOrUrl?: string | null): string | null {
   if (!pathOrUrl) return null;
   const trimmed = pathOrUrl.trim();
   if (!trimmed) return null;
 
-  // Already a relative storage path (e.g. products/174...-uuid.webp)
-  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('/')) {
+  // Bundled local preview assets are not Storage objects
+  if (trimmed.startsWith('/')) return null;
+
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
     return trimmed;
   }
 
@@ -65,6 +71,42 @@ export function extractStoragePathFromUrl(pathOrUrl?: string | null): string | n
 
   const rawPath = trimmed.slice(idx + marker.length).split('?')[0];
   return rawPath ? decodeURIComponent(rawPath) : null;
+}
+
+/**
+ * Resolves `products.image_path` into a browser-ready public URL using
+ * Supabase Storage `getPublicUrl`, falling back cleanly when missing.
+ */
+export function resolveProductImageUrl(
+  imagePath?: string | null,
+  categorySlug?: string
+): string {
+  const trimmed = imagePath?.trim() ?? '';
+
+  if (trimmed) {
+    // Allow already-resolved absolute HTTPS URLs or bundled local preview assets
+    if (
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('/')
+    ) {
+      return trimmed;
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const { data } = supabase.storage
+        .from(PRODUCT_IMAGES_BUCKET)
+        .getPublicUrl(trimmed);
+      if (data?.publicUrl) {
+        return data.publicUrl;
+      }
+    }
+  }
+
+  if (categorySlug && STORE_CONFIG.categoryImages[categorySlug]) {
+    return STORE_CONFIG.categoryImages[categorySlug];
+  }
+  return STORE_CONFIG.categoryImages['other-digital-products'];
 }
 
 export function getProductImagePublicUrl(path: string): string | null {
@@ -78,8 +120,8 @@ export function getProductImagePublicUrl(path: string): string | null {
 }
 
 /**
- * Uploads a validated product image to the `product-images` Supabase Storage bucket.
- * Server-side storage.objects RLS enforces that only authenticated admins can upload.
+ * Uploads an image with a unique filename to the `product-images` bucket.
+ * Storage RLS policies enforce that only verified admins can upload.
  */
 export async function uploadProductImage(
   file: File,
@@ -89,7 +131,7 @@ export async function uploadProductImage(
     return {
       path: null,
       publicUrl: null,
-      error: 'Supabase is not configured. Connect Supabase to upload product images.',
+      error: 'Supabase is not configured. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to upload images.',
     };
   }
 
@@ -98,7 +140,7 @@ export async function uploadProductImage(
     return { path: null, publicUrl: null, error: validationError };
   }
 
-  const objectPath = buildSafeStoragePath(file, folder);
+  const objectPath = buildUniqueStorageFilename(file, folder);
 
   try {
     const { data, error } = await supabase.storage
@@ -113,15 +155,15 @@ export async function uploadProductImage(
       return {
         path: null,
         publicUrl: null,
-        error: error.message || 'Image upload failed. Verify admin permissions and bucket policies.',
+        error: formatSupabaseError(error, 'Image upload failed.'),
       };
     }
 
-    const uploadedPath = data.path;
-    const publicUrl = getProductImagePublicUrl(uploadedPath);
+    const savedPath = data.path;
+    const publicUrl = getProductImagePublicUrl(savedPath);
 
     return {
-      path: uploadedPath,
+      path: savedPath,
       publicUrl,
       error: null,
     };
@@ -134,10 +176,6 @@ export async function uploadProductImage(
   }
 }
 
-/**
- * Deletes an image object from the `product-images` Storage bucket.
- * Ignores external URLs or bundled static assets not hosted in `product-images`.
- */
 export async function deleteProductImage(
   pathOrUrl?: string | null
 ): Promise<{ error: string | null }> {
@@ -145,7 +183,7 @@ export async function deleteProductImage(
     return { error: 'Supabase is not configured.' };
   }
 
-  const objectPath = extractStoragePathFromUrl(pathOrUrl);
+  const objectPath = extractStoragePath(pathOrUrl);
   if (!objectPath) {
     return { error: null };
   }
@@ -156,7 +194,7 @@ export async function deleteProductImage(
       .remove([objectPath]);
 
     if (error) {
-      return { error: error.message || 'Failed to delete storage object.' };
+      return { error: formatSupabaseError(error, 'Failed to delete image from storage.') };
     }
     return { error: null };
   } catch (err) {
@@ -167,8 +205,8 @@ export async function deleteProductImage(
 }
 
 /**
- * Replaces an existing product image: uploads the new file first,
- * and only deletes the previous Storage object after the new upload succeeds.
+ * Replaces an existing image in `product-images` by uploading the new unique file
+ * first and removing the old storage path only after upload succeeds.
  */
 export async function replaceProductImage(
   newFile: File,
@@ -181,7 +219,6 @@ export async function replaceProductImage(
   }
 
   if (previousPathOrUrl) {
-    // Best-effort cleanup of the previous image in our bucket
     await deleteProductImage(previousPathOrUrl);
   }
 
