@@ -47,10 +47,10 @@ import {
 import {
   ORDER_STATUSES,
   deriveStockStatus,
+  type AdminOrderRecord,
   type AdminOrderUpdateInput,
   type Category,
   type CategoryUpdateInput,
-  type OrderRecord,
   type OrderStatus,
   type Product,
   type ProductMutationInput,
@@ -175,7 +175,7 @@ export function AdminPage() {
     });
   }, [workspace, orderSearch, orderStatusFilter]);
 
-  const selectedOrder: OrderRecord | null = useMemo(() => {
+  const selectedOrder: AdminOrderRecord | null = useMemo(() => {
     if (!selectedOrderId || !workspace) return null;
     return workspace.orders.find((o) => o.id === selectedOrderId) ?? null;
   }, [selectedOrderId, workspace]);
@@ -739,6 +739,12 @@ export function AdminPage() {
                     </div>
                   </div>
 
+                  {workspace.adminNotesError && (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-950/25 px-4 py-3 text-xs text-amber-200">
+                      {workspace.adminNotesError}
+                    </div>
+                  )}
+
                   <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
                     <table className="w-full text-start text-xs">
                       <thead className="border-b border-slate-800 bg-[#0D1220] text-slate-400">
@@ -1287,6 +1293,7 @@ export function AdminPage() {
         <AdminOrderModal
           order={selectedOrder}
           readOnly={isReadOnly}
+          adminNotesError={workspace?.adminNotesError ?? null}
           onClose={() => setSelectedOrderId(null)}
           onSubmit={handleUpdateOrder}
         />

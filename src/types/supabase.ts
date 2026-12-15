@@ -7,6 +7,7 @@
  * - public.orders
  * - public.order_items
  * - RPC: public.create_customer_order(p_items jsonb, p_customer_note text)
+ * - RPC: public.get_admin_order_notes()
  * - storage bucket: product-images
  */
 export type Json =
@@ -229,6 +230,13 @@ export interface Database {
           p_customer_note?: string | null;
         };
         Returns: Json;
+      };
+      get_admin_order_notes: {
+        Args: Record<string, never>;
+        Returns: {
+          order_id: string;
+          admin_note: string | null;
+        }[];
       };
     };
     Enums: Record<string, never>;

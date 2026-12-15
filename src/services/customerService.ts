@@ -7,9 +7,9 @@ import {
   isValidOrderStatus,
   type CreateOrderRpcItem,
   type CreateOrderRpcResult,
+  type CustomerOrderRecord,
   type CustomerProfile,
   type OrderItem,
-  type OrderRecord,
   type OrderStatus,
 } from '../types/database';
 import { resolveProductImageUrl } from './storageService';
@@ -244,29 +244,69 @@ export async function createCustomerOrder(
       };
     }
 
-    const orderId = String(rawRecord.order_id ?? rawRecord.id ?? '');
-    const orderNumber = String(rawRecord.order_number ?? '');
-    const totalAmount = Number(rawRecord.total_amount ?? rawRecord.total ?? 0);
-    const currency =
-      typeof rawRecord.currency === 'string' && rawRecord.currency.trim()
-        ? rawRecord.currency.trim()
-        : 'USD';
-    const status = normalizeStatus(rawRecord.status);
+    const orderId = String(rawRecord.order_id ?? rawRecord.id ?? '').trim();
 
-    if (!orderId && !orderNumber) {
+    if (!orderId) {
       return {
         data: null,
-        error: 'Order response did not include an order reference.',
+        error: 'Order was submitted, but no order ID was returned to verify confirmation details.',
+      };
+    }
+
+    // Fetch authoritative saved confirmation fields from public.orders (never selecting admin_note).
+    const { data: savedOrder, error: savedOrderErr } = await supabase
+      .from('orders')
+      .select('id, order_number, status, currency, total_amount')
+      .eq('id', orderId)
+      .eq('customer_user_id', session.user.id)
+      .maybeSingle();
+
+    if (savedOrderErr) {
+      return {
+        data: null,
+        error: formatSupabaseError(
+          savedOrderErr,
+          'Your order was submitted, but the saved confirmation details could not be loaded. Please check My Orders.'
+        ),
+      };
+    }
+
+    if (!savedOrder) {
+      return {
+        data: null,
+        error:
+          'Your order was submitted, but the saved order record could not be retrieved. Please check My Orders.',
+      };
+    }
+
+    const savedOrderNumber =
+      typeof savedOrder.order_number === 'string' ? savedOrder.order_number.trim() : '';
+    const savedCurrency =
+      typeof savedOrder.currency === 'string' ? savedOrder.currency.trim() : '';
+    const savedTotalAmount = Number(savedOrder.total_amount);
+    const savedStatus =
+      typeof savedOrder.status === 'string' ? savedOrder.status.trim() : '';
+
+    if (
+      !savedOrderNumber ||
+      !savedCurrency ||
+      !Number.isFinite(savedTotalAmount) ||
+      !isValidOrderStatus(savedStatus)
+    ) {
+      return {
+        data: null,
+        error:
+          'The saved order record returned incomplete confirmation details. Please inspect your order in My Orders.',
       };
     }
 
     return {
       data: {
-        orderId,
-        orderNumber,
-        totalAmount,
-        currency,
-        status,
+        orderId: savedOrder.id,
+        orderNumber: savedOrderNumber,
+        totalAmount: savedTotalAmount,
+        currency: savedCurrency,
+        status: savedStatus,
       },
       error: null,
     };
@@ -283,7 +323,7 @@ export async function createCustomerOrder(
  * ========================================================================== */
 
 export async function getMyCustomerOrders(): Promise<{
-  data: OrderRecord[];
+  data: CustomerOrderRecord[];
   error: string | null;
 }> {
   if (!isSupabaseConfigured || !supabase) {
@@ -306,11 +346,11 @@ export async function getMyCustomerOrders(): Promise<{
       };
     }
 
-    // Explicitly scope by authenticated user.id in addition to database RLS
+    // Explicitly scope by authenticated user.id and exclude internal admin_note column
     const { data: orderRows, error: ordersErr } = await supabase
       .from('orders')
       .select(
-        'id, order_number, customer_user_id, status, currency, subtotal, total_amount, customer_note, admin_note, created_at, updated_at'
+        'id, order_number, customer_user_id, status, currency, subtotal, total_amount, customer_note, created_at, updated_at'
       )
       .eq('customer_user_id', user.id)
       .order('created_at', { ascending: false });
@@ -351,16 +391,15 @@ export async function getMyCustomerOrders(): Promise<{
       itemsByOrder.set(normalized.order_id, list);
     }
 
-    const normalizedOrders: OrderRecord[] = orders.map((ord) => ({
+    const normalizedOrders: CustomerOrderRecord[] = orders.map((ord) => ({
       id: ord.id,
       order_number: ord.order_number,
       customer_user_id: ord.customer_user_id,
       status: normalizeStatus(ord.status),
-      currency: ord.currency || 'USD',
+      currency: typeof ord.currency === 'string' ? ord.currency.trim() : '',
       subtotal: Number(ord.subtotal ?? 0),
       total_amount: Number(ord.total_amount ?? 0),
       customer_note: ord.customer_note ?? null,
-      admin_note: ord.admin_note ?? null,
       created_at: ord.created_at,
       updated_at: ord.updated_at,
       items: itemsByOrder.get(ord.id) ?? [],

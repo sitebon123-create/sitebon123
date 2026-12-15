@@ -79,7 +79,8 @@ export interface OrderItem {
   created_at: string;
 }
 
-export interface OrderRecord {
+/** Customer-safe order projection: never includes internal `admin_note`. */
+export interface CustomerOrderRecord {
   id: string;
   order_number: string;
   customer_user_id: string;
@@ -88,10 +89,14 @@ export interface OrderRecord {
   subtotal: number;
   total_amount: number;
   customer_note: string | null;
-  admin_note: string | null;
   created_at: string;
   updated_at: string;
   items: OrderItem[];
+}
+
+/** Admin order projection: enriches order data with notes loaded via `get_admin_order_notes` RPC. */
+export interface AdminOrderRecord extends CustomerOrderRecord {
+  admin_note: string | null;
   customer_profile?: CustomerProfile | null;
 }
 
@@ -159,7 +164,7 @@ export interface CategoryUpdateInput {
 
 export interface AdminOrderUpdateInput {
   status: OrderStatus;
-  admin_note: string | null;
+  admin_note?: string | null;
 }
 
 export function deriveStockStatus(stockQuantity: number): StockStatus {

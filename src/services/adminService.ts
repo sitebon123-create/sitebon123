@@ -7,13 +7,13 @@ import {
 } from '../lib/supabase';
 import {
   isValidOrderStatus,
+  type AdminOrderRecord,
   type AdminOrderUpdateInput,
   type Category,
   type CategoryUpdateInput,
   type CustomerProfile,
   type DataSource,
   type OrderItem,
-  type OrderRecord,
   type OrderStatus,
   type Product,
   type ProductMutationInput,
@@ -24,7 +24,8 @@ import { deleteProductImage, resolveProductImageUrl } from './storageService';
 export interface AdminWorkspaceData {
   products: Product[];
   categories: Category[];
-  orders: OrderRecord[];
+  orders: AdminOrderRecord[];
+  adminNotesError: string | null;
   source: DataSource;
 }
 
@@ -54,11 +55,100 @@ export async function verifyAdminMembership(userId: string): Promise<boolean> {
   }
 }
 
+/**
+ * Retrieves internal admin order notes exclusively through the admin-only
+ * `get_admin_order_notes` Supabase RPC (which enforces server-side admin verification).
+ */
+export async function getAdminOrderNotes(): Promise<{
+  notesByOrderId: Map<string, string | null>;
+  error: string | null;
+}> {
+  const notesByOrderId = new Map<string, string | null>();
+
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      notesByOrderId,
+      error: 'Supabase is not configured.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('get_admin_order_notes');
+
+    if (error) {
+      const code = error.code ?? '';
+      const msg = error.message ?? '';
+      if (
+        code === 'PGRST202' ||
+        code === '42883' ||
+        /could not find the function|does not exist/i.test(msg)
+      ) {
+        return {
+          notesByOrderId,
+          error:
+            'Internal admin notes RPC (get_admin_order_notes) is unavailable in Supabase. Install the admin-only database function to load internal order notes.',
+        };
+      }
+
+      if (code === '42501' || /permission denied|forbidden|admin/i.test(msg)) {
+        return {
+          notesByOrderId,
+          error: formatSupabaseError(
+            error,
+            'Access denied when loading internal admin notes via get_admin_order_notes.'
+          ),
+        };
+      }
+
+      return {
+        notesByOrderId,
+        error: formatSupabaseError(
+          error,
+          'Unable to load internal admin notes via get_admin_order_notes.'
+        ),
+      };
+    }
+
+    if (!Array.isArray(data)) {
+      return {
+        notesByOrderId,
+        error:
+          'Internal admin notes RPC (get_admin_order_notes) returned an unexpected response format.',
+      };
+    }
+
+    for (const row of data) {
+      if (row && typeof row.order_id === 'string' && row.order_id.trim()) {
+        notesByOrderId.set(
+          row.order_id,
+          typeof row.admin_note === 'string' ? row.admin_note : null
+        );
+      }
+    }
+
+    return { notesByOrderId, error: null };
+  } catch (err) {
+    return {
+      notesByOrderId,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Network error calling get_admin_order_notes RPC.',
+    };
+  }
+}
+
 export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorkspaceData>> {
   if (!isSupabaseConfigured || !supabase) {
     if (supabaseEnv.isProduction) {
       return {
-        data: { products: [], categories: [], orders: [], source: 'supabase' },
+        data: {
+          products: [],
+          categories: [],
+          orders: [],
+          adminNotesError: null,
+          source: 'supabase',
+        },
         source: 'supabase',
         error:
           'Supabase environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are required.',
@@ -70,6 +160,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
         products: PREVIEW_PRODUCTS,
         categories: PREVIEW_CATEGORIES,
         orders: [],
+        adminNotesError: null,
         source: 'preview',
       },
       source: 'preview',
@@ -95,10 +186,11 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
         .from('categories')
         .select('id, name_ar, name_en, slug, is_active, sort_order, created_at, updated_at')
         .order('sort_order', { ascending: true }),
+      // Omit admin_note from direct public.orders SELECT; load internal notes via get_admin_order_notes RPC.
       supabase
         .from('orders')
         .select(
-          'id, order_number, customer_user_id, status, currency, subtotal, total_amount, customer_note, admin_note, created_at, updated_at'
+          'id, order_number, customer_user_id, status, currency, subtotal, total_amount, customer_note, created_at, updated_at'
         )
         .order('created_at', { ascending: false }),
     ]);
@@ -106,7 +198,13 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
     const firstError = productsRes.error || categoriesRes.error || ordersRes.error;
     if (firstError) {
       return {
-        data: { products: [], categories: [], orders: [], source: 'supabase' },
+        data: {
+          products: [],
+          categories: [],
+          orders: [],
+          adminNotesError: null,
+          source: 'supabase',
+        },
         source: 'supabase',
         error: formatSupabaseError(firstError, 'Failed to load admin data from Supabase.'),
       };
@@ -118,7 +216,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
       new Set(orderRows.map((o) => o.customer_user_id).filter(Boolean))
     );
 
-    const [itemsRes, profilesRes] = await Promise.all([
+    const [itemsRes, profilesRes, adminNotesRes] = await Promise.all([
       orderIds.length > 0
         ? supabase
             .from('order_items')
@@ -134,6 +232,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
             .select('user_id, full_name, phone, created_at, updated_at')
             .in('user_id', customerIds)
         : Promise.resolve({ data: [], error: null }),
+      getAdminOrderNotes(),
     ]);
 
     const itemsByOrder = new Map<string, OrderItem[]>();
@@ -170,16 +269,16 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
       profilesByUserId.set(prof.user_id, prof);
     }
 
-    const normalizedOrders: OrderRecord[] = orderRows.map((ord) => ({
+    const normalizedOrders: AdminOrderRecord[] = orderRows.map((ord) => ({
       id: ord.id,
       order_number: ord.order_number,
       customer_user_id: ord.customer_user_id,
       status: normalizeAdminOrderStatus(ord.status),
-      currency: ord.currency || 'USD',
+      currency: typeof ord.currency === 'string' ? ord.currency.trim() : '',
       subtotal: Number(ord.subtotal ?? 0),
       total_amount: Number(ord.total_amount ?? 0),
       customer_note: ord.customer_note ?? null,
-      admin_note: ord.admin_note ?? null,
+      admin_note: adminNotesRes.notesByOrderId.get(ord.id) ?? null,
       created_at: ord.created_at,
       updated_at: ord.updated_at,
       items: itemsByOrder.get(ord.id) ?? [],
@@ -233,6 +332,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
         products: normalizedProducts,
         categories: (categoriesRes.data ?? []) as Category[],
         orders: normalizedOrders,
+        adminNotesError: adminNotesRes.error,
         source: 'supabase',
       },
       source: 'supabase',
@@ -240,7 +340,13 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
     };
   } catch (err) {
     return {
-      data: { products: [], categories: [], orders: [], source: 'supabase' },
+      data: {
+        products: [],
+        categories: [],
+        orders: [],
+        adminNotesError: null,
+        source: 'supabase',
+      },
       source: 'supabase',
       error: err instanceof Error ? err.message : 'Network error loading admin data.',
     };
@@ -491,12 +597,16 @@ export async function updateAdminOrder(
     return { error: 'Invalid order status value.' };
   }
 
+  const updatePayload: { status: OrderStatus; admin_note?: string | null } = {
+    status: input.status,
+  };
+  if (input.admin_note !== undefined) {
+    updatePayload.admin_note = input.admin_note?.trim() || null;
+  }
+
   const { error } = await supabase
     .from('orders')
-    .update({
-      status: input.status,
-      admin_note: input.admin_note?.trim() || null,
-    })
+    .update(updatePayload)
     .eq('id', orderId);
 
   return {

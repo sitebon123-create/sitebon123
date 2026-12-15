@@ -1,19 +1,20 @@
-import { useState, type FormEvent } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { formatCurrency } from '../../config/store';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   ORDER_STATUSES,
+  type AdminOrderRecord,
   type AdminOrderUpdateInput,
-  type OrderRecord,
   type OrderStatus,
 } from '../../types/database';
 import { OrderStatusLabel } from '../common/OrderStatusLabel';
 import { ProductImage } from '../common/ProductImage';
 
 interface AdminOrderModalProps {
-  order: OrderRecord;
+  order: AdminOrderRecord;
   readOnly: boolean;
+  adminNotesError?: string | null;
   onClose: () => void;
   onSubmit: (
     orderId: string,
@@ -24,6 +25,7 @@ interface AdminOrderModalProps {
 export function AdminOrderModal({
   order,
   readOnly,
+  adminNotesError = null,
   onClose,
   onSubmit,
 }: AdminOrderModalProps) {
@@ -36,6 +38,13 @@ export function AdminOrderModal({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  const notesUnavailable = Boolean(adminNotesError);
+
+  useEffect(() => {
+    setStatus(order.status);
+    setAdminNote(order.admin_note ?? '');
+  }, [order.id, order.status, order.admin_note]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (readOnly) {
@@ -47,10 +56,12 @@ export function AdminOrderModal({
     setError(null);
     setSaved(false);
 
-    const res = await onSubmit(order.id, {
-      status,
-      admin_note: adminNote.trim() || null,
-    });
+    // If internal notes failed to load from get_admin_order_notes, omit admin_note so existing notes are preserved.
+    const payload: AdminOrderUpdateInput = notesUnavailable
+      ? { status }
+      : { status, admin_note: adminNote.trim() || null };
+
+    const res = await onSubmit(order.id, payload);
 
     setSaving(false);
 
@@ -253,10 +264,16 @@ export function AdminOrderModal({
             >
               {om.adminNoteLabel}
             </label>
+            {adminNotesError && (
+              <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3.5 py-2.5 text-xs text-amber-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                <span>{adminNotesError}</span>
+              </div>
+            )}
             <textarea
               id="admin-order-note"
               rows={3}
-              disabled={readOnly || saving}
+              disabled={readOnly || saving || notesUnavailable}
               value={adminNote}
               onChange={(e) => {
                 setAdminNote(e.target.value);

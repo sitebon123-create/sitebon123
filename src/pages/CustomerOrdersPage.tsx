@@ -14,7 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { buildTelegramOrderUrl } from '../lib/telegram';
 import { getMyCustomerOrders } from '../services/customerService';
-import type { OrderRecord } from '../types/database';
+import type { CustomerOrderRecord } from '../types/database';
 import { OrderStatusLabel } from '../components/common/OrderStatusLabel';
 import { ProductImage } from '../components/common/ProductImage';
 
@@ -23,7 +23,7 @@ export function CustomerOrdersPage() {
   const { lang, t } = useLanguage();
   const navigate = useNavigate();
 
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
