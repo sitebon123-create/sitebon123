@@ -1,13 +1,26 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Database, Lock } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Database, Lock, Mail } from 'lucide-react';
+import {
+  resolveCustomerAuthErrorMessage,
+  useAuth,
+} from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { normalizeGmailAddress } from '../lib/gmail';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { sanitizeInternalRedirect } from '../services/customerService';
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
 export function CustomerLoginPage() {
-  const { user, loading, signInCustomer } = useAuth();
+  const {
+    user,
+    isAdmin,
+    isEmailConfirmed,
+    loading,
+    signInCustomer,
+    resendCustomerConfirmation,
+  } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -21,25 +34,72 @@ export function CustomerLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (isSupabaseConfigured && !loading && user) {
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendSuccess, setResendSuccess] = useState(false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  if (isSupabaseConfigured && !loading && user && (isAdmin || isEmailConfirmed)) {
     return <Navigate to={redirectTarget} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password) return;
-    setSubmitting(true);
-    setError(null);
 
-    const res = await signInCustomer(email, password);
+    setError(null);
+    setUnconfirmedEmail(null);
+    setResendSuccess(false);
+
+    const normalized = normalizeGmailAddress(email);
+    if (!normalized.ok) {
+      setError(
+        normalized.code === 'non_gmail_domain'
+          ? t.account.gmailOnlyError
+          : t.account.invalidEmailError
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await signInCustomer(normalized.normalizedEmail, password);
     setSubmitting(false);
 
     if (res.error) {
-      setError(res.error);
+      setError(resolveCustomerAuthErrorMessage(res.errorCode, res.error, t.account));
+      if (res.emailNotConfirmed) {
+        setUnconfirmedEmail(res.normalizedEmail || normalized.normalizedEmail);
+      }
       return;
     }
 
     navigate(redirectTarget, { replace: true });
+  }
+
+  async function handleResendConfirmation() {
+    if (!unconfirmedEmail || resending || resendCooldown > 0) return;
+
+    setResending(true);
+    setResendSuccess(false);
+
+    const res = await resendCustomerConfirmation(unconfirmedEmail);
+    setResending(false);
+
+    if (res.error) {
+      setError(resolveCustomerAuthErrorMessage(res.errorCode, res.error, t.account));
+      return;
+    }
+
+    setResendSuccess(true);
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
   }
 
   const registerHref = rawRedirect
@@ -78,26 +138,61 @@ export function CustomerLoginPage() {
             )}
 
             {error && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
-                {error}
+              <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 space-y-3">
+                <p>{error}</p>
+                {unconfirmedEmail && (
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={resending || resendCooldown > 0}
+                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-rose-400/30 bg-rose-950/50 px-3 text-xs font-semibold text-white transition-colors hover:bg-rose-900/50 disabled:opacity-60"
+                  >
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {resending
+                        ? t.account.resendingConfirm
+                        : resendCooldown > 0
+                        ? `${t.account.resendCooldownHint} ${resendCooldown}${t.account.secondsShort}`
+                        : t.account.resendConfirmButton}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {resendSuccess && (
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-4 py-3 text-xs text-emerald-200">
+                {t.account.resendConfirmSuccess}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label
-                  htmlFor="customer-login-email"
-                  className="block text-xs font-semibold text-slate-300"
-                >
-                  {t.account.emailLabel}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="customer-login-email"
+                    className="block text-xs font-semibold text-slate-300"
+                  >
+                    {t.account.emailLabel}
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    {t.account.gmailOnlyHint}
+                  </span>
+                </div>
                 <input
                   id="customer-login-email"
                   type="email"
                   required
                   autoComplete="email"
+                  placeholder="name@gmail.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (unconfirmedEmail) {
+                      setUnconfirmedEmail(null);
+                      setResendSuccess(false);
+                    }
+                  }}
                   className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>

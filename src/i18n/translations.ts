@@ -409,6 +409,20 @@ export interface TranslationDictionary {
     contactSupportOrder: string;
     manualProcessReminder: string;
     loadingAccount: string;
+    gmailOnlyHint: string;
+    gmailOnlyError: string;
+    invalidEmailError: string;
+    fullNameRequiredError: string;
+    emailAlreadyRegisteredError: string;
+    emailNotConfirmedError: string;
+    invalidCredentialsError: string;
+    rateLimitError: string;
+    canonicalEmailUsedNote: string;
+    resendConfirmButton: string;
+    resendingConfirm: string;
+    resendConfirmSuccess: string;
+    resendCooldownHint: string;
+    secondsShort: string;
   };
 }
 
@@ -910,6 +924,27 @@ export const translations: Record<Language, TranslationDictionary> = {
       manualProcessReminder:
         'All orders are confirmed, paid, and delivered manually through @BURAQFLOW on Telegram.',
       loadingAccount: 'Loading your account...',
+      gmailOnlyHint: 'Gmail addresses (@gmail.com) only',
+      gmailOnlyError:
+        'Only @gmail.com email addresses are accepted. Outlook, Yahoo, and other email domains are not allowed.',
+      invalidEmailError:
+        'Please enter a valid Gmail address (example: name@gmail.com).',
+      fullNameRequiredError: 'Full name is required.',
+      emailAlreadyRegisteredError:
+        'An account for this Gmail address already exists. Please sign in or reset your password.',
+      emailNotConfirmedError:
+        'Your email address has not been confirmed yet. Please open your Gmail inbox and click the confirmation link before signing in.',
+      invalidCredentialsError:
+        'Incorrect email or password. Please check your credentials and try again.',
+      rateLimitError:
+        'Too many attempts. Please wait a moment before trying again.',
+      canonicalEmailUsedNote: 'Registered under your unified Gmail address:',
+      resendConfirmButton: 'Resend Confirmation Email',
+      resendingConfirm: 'Sending confirmation email...',
+      resendConfirmSuccess:
+        'A new confirmation email has been sent. Please check your Gmail inbox and Spam folder.',
+      resendCooldownHint: 'You can resend again in',
+      secondsShort: 's',
     },
   },
   ar: {
@@ -1409,6 +1444,27 @@ export const translations: Record<Language, TranslationDictionary> = {
       manualProcessReminder:
         'جميع الطلبات تُؤكد وتُدفع وتُسلّم يدوياً عبر حساب تيليجرام الرسمي @BURAQFLOW.',
       loadingAccount: 'جارٍ تحميل حسابك...',
+      gmailOnlyHint: 'عناوين Gmail فقط (@gmail.com)',
+      gmailOnlyError:
+        'يُقبل البريد الإلكتروني المنتهي بـ @gmail.com فقط. لا يُسمح بعناوين Outlook أو Yahoo أو أي نطاق آخر.',
+      invalidEmailError:
+        'يرجى إدخال عنوان بريد Gmail صحيح (مثال: name@gmail.com).',
+      fullNameRequiredError: 'الاسم الكامل مطلوب.',
+      emailAlreadyRegisteredError:
+        'يوجد حساب مسجل مسبقاً لهذا البريد الإلكتروني. يرجى تسجيل الدخول أو استعادة كلمة المرور.',
+      emailNotConfirmedError:
+        'لم يتم تأكيد بريدك الإلكتروني بعد. يرجى فتح صندوق بريد Gmail والضغط على رابط التأكيد قبل تسجيل الدخول.',
+      invalidCredentialsError:
+        'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.',
+      rateLimitError:
+        'محاولات كثيرة متتالية. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+      canonicalEmailUsedNote: 'تم تسجيل الحساب باستخدام عنوان Gmail الموحّد:',
+      resendConfirmButton: 'إعادة إرسال رسالة التأكيد',
+      resendingConfirm: 'جارٍ إعادة إرسال رسالة التأكيد...',
+      resendConfirmSuccess:
+        'تم إرسال رسالة تأكيد جديدة. يرجى التحقق من بريدك الوارد أو مجلد الرسائل غير المرغوب فيها في Gmail.',
+      resendCooldownHint: 'يمكنك إعادة الإرسال بعد',
+      secondsShort: 'ث',
     },
   },
 };

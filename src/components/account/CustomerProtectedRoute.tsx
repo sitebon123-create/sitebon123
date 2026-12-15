@@ -8,7 +8,7 @@ interface CustomerProtectedRouteProps {
 }
 
 export function CustomerProtectedRoute({ children }: CustomerProtectedRouteProps) {
-  const { user, loading } = useAuth();
+  const { user, isAdmin, isEmailConfirmed, loading } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
 
@@ -20,7 +20,7 @@ export function CustomerProtectedRoute({ children }: CustomerProtectedRouteProps
     );
   }
 
-  if (!user) {
+  if (!user || (!isAdmin && !isEmailConfirmed)) {
     const returnTarget = `${location.pathname}${location.search}`;
     return (
       <Navigate

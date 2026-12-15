@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Database, KeyRound } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import {
+  resolveCustomerAuthErrorMessage,
+  useAuth,
+} from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { normalizeGmailAddress } from '../lib/gmail';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 export function CustomerResetPasswordPage() {
@@ -22,14 +26,24 @@ export function CustomerResetPasswordPage() {
   async function handleRequestReset(e: FormEvent) {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubmitting(true);
     setError(null);
 
-    const res = await requestPasswordReset(email);
+    const normalized = normalizeGmailAddress(email);
+    if (!normalized.ok) {
+      setError(
+        normalized.code === 'non_gmail_domain'
+          ? t.account.gmailOnlyError
+          : t.account.invalidEmailError
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await requestPasswordReset(normalized.normalizedEmail);
     setSubmitting(false);
 
     if (res.error) {
-      setError(res.error);
+      setError(resolveCustomerAuthErrorMessage(res.errorCode, res.error, t.account));
       return;
     }
 
@@ -198,20 +212,26 @@ export function CustomerResetPasswordPage() {
 
             <form onSubmit={handleRequestReset} className="space-y-4">
               <div className="space-y-1.5">
-                <label
-                  htmlFor="reset-email"
-                  className="block text-xs font-semibold text-slate-300"
-                >
-                  {t.account.emailLabel}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="reset-email"
+                    className="block text-xs font-semibold text-slate-300"
+                  >
+                    {t.account.emailLabel}
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    {t.account.gmailOnlyHint}
+                  </span>
+                </div>
                 <input
                   id="reset-email"
                   type="email"
                   required
                   autoComplete="email"
+                  placeholder="name@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
