@@ -22,6 +22,7 @@ export interface TranslationDictionary {
     switchLanguage: string;
     account: string;
     myOrders: string;
+    myGifts: string;
     signIn: string;
     register: string;
     signOut: string;
@@ -183,6 +184,7 @@ export interface TranslationDictionary {
       products: string;
       categories: string;
       orders: string;
+      gifts: string;
       customers: string;
       settings: string;
     };
@@ -346,6 +348,7 @@ export interface TranslationDictionary {
     subtitle: string;
     navProfile: string;
     navOrders: string;
+    navGifts: string;
     loginTitle: string;
     loginSubtitle: string;
     registerTitle: string;
@@ -424,6 +427,148 @@ export interface TranslationDictionary {
     resendCooldownHint: string;
     secondsShort: string;
   };
+  giftStatuses: {
+    short: {
+      pending: string;
+      processing: string;
+      invitation_sent: string;
+      activated: string;
+      rejected: string;
+    };
+    customer: {
+      pending: string;
+      processing: string;
+      invitation_sent: string;
+      activated: string;
+      rejected: string;
+    };
+  };
+  gifts: {
+    customer: {
+      heading: string;
+      subtitle: string;
+      availableOffersHeading: string;
+      myRequestsHeading: string;
+      emptyOffersTitle: string;
+      emptyOffersBody: string;
+      emptyRequestsTitle: string;
+      emptyRequestsBody: string;
+      processingTimeLabel: string;
+      hoursUnit: string;
+      benefitLabel: string;
+      requestGiftButton: string;
+      viewDetailsButton: string;
+      viewMyRequestButton: string;
+      alreadyRequestedBadge: string;
+      submitRequestButton: string;
+      submittingRequest: string;
+      requestFormHeading: string;
+      requiredFieldError: string;
+      invalidEmailFieldError: string;
+      fieldTooLongError: string;
+      alreadyRequestedError: string;
+      maxRequestsReachedError: string;
+      offerInactiveError: string;
+      confirmEmailRequiredError: string;
+      genericSubmitError: string;
+      successMessageTemplate: string;
+      submittedOnLabel: string;
+      submittedDetailsLabel: string;
+      requestRefLabel: string;
+      statusLabel: string;
+      processedAtLabel: string;
+      invitationSentAtLabel: string;
+      activatedAtLabel: string;
+      closeModal: string;
+      refreshButton: string;
+    };
+    admin: {
+      heading: string;
+      subtitle: string;
+      subTabOffers: string;
+      subTabRequests: string;
+      addOfferButton: string;
+      emptyOffers: string;
+      colOffer: string;
+      colBenefit: string;
+      colFields: string;
+      colProcessing: string;
+      colMaxRequests: string;
+      colOrder: string;
+      colStatus: string;
+      colActions: string;
+      unlimitedLabel: string;
+      fieldsCountSuffix: string;
+      deleteOfferConfirmTitle: string;
+      deleteOfferConfirmMessage: string;
+      offerModalCreateTitle: string;
+      offerModalEditTitle: string;
+      saveOfferButton: string;
+      updateOfferButton: string;
+      offerImageSectionTitle: string;
+      offerImageHelper: string;
+      offerImagePlaceholder: string;
+      nameEnLabel: string;
+      nameArLabel: string;
+      descriptionEnLabel: string;
+      descriptionArLabel: string;
+      benefitEnLabel: string;
+      benefitArLabel: string;
+      processingHoursLabel: string;
+      maxRequestsLabel: string;
+      maxRequestsPlaceholder: string;
+      sortOrderLabel: string;
+      isActiveLabel: string;
+      formFieldsSectionTitle: string;
+      formFieldsSectionSubtitle: string;
+      addFieldButton: string;
+      noFieldsHint: string;
+      fieldKeyLabel: string;
+      fieldTypeLabel: string;
+      fieldTypeEmail: string;
+      fieldTypeText: string;
+      fieldRequiredLabel: string;
+      fieldLabelEn: string;
+      fieldLabelAr: string;
+      fieldPlaceholderEn: string;
+      fieldPlaceholderAr: string;
+      removeFieldButton: string;
+      requestsSearchPlaceholder: string;
+      allOffersFilter: string;
+      allStatusesFilter: string;
+      sortNewest: string;
+      sortOldest: string;
+      colRequestId: string;
+      colGift: string;
+      colCustomer: string;
+      colAccountEmail: string;
+      colRequestData: string;
+      colDate: string;
+      colRequestStatus: string;
+      colAdminNote: string;
+      emptyRequestsTitle: string;
+      emptyRequestsBody: string;
+      manageRequestButton: string;
+      copyButton: string;
+      copiedLabel: string;
+      requestModalTitle: string;
+      customerSection: string;
+      submittedDataSection: string;
+      noSubmittedData: string;
+      timestampsSection: string;
+      createdAtLabel: string;
+      updatedAtLabel: string;
+      processedAtLabel: string;
+      invitationSentAtLabel: string;
+      activatedAtLabel: string;
+      notYetLabel: string;
+      adminNoteLabel: string;
+      adminNotePlaceholder: string;
+      saveRequestButton: string;
+      savingRequest: string;
+      requestSavedNotice: string;
+    };
+  };
 }
 
 export const translations: Record<Language, TranslationDictionary> = {
@@ -444,6 +589,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       switchLanguage: 'العربية',
       account: 'My Account',
       myOrders: 'My Orders',
+      myGifts: 'My Gifts',
       signIn: 'Sign In',
       register: 'Register',
       signOut: 'Sign Out',
@@ -681,6 +827,7 @@ export const translations: Record<Language, TranslationDictionary> = {
         products: 'Products',
         categories: 'Categories',
         orders: 'Orders',
+        gifts: 'Gift Center',
         customers: 'Customers',
         settings: 'Settings',
       },
@@ -856,6 +1003,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       subtitle: 'Manage your profile details and track your manual orders.',
       navProfile: 'Profile',
       navOrders: 'Order History',
+      navGifts: 'My Gifts',
       loginTitle: 'Customer Sign In',
       loginSubtitle: 'Sign in to place orders and track your BuraqFlow order history.',
       registerTitle: 'Create Customer Account',
@@ -946,6 +1094,162 @@ export const translations: Record<Language, TranslationDictionary> = {
       resendCooldownHint: 'You can resend again in',
       secondsShort: 's',
     },
+    giftStatuses: {
+      short: {
+        pending: 'Pending',
+        processing: 'Processing',
+        invitation_sent: 'Invitation Sent',
+        activated: 'Activated',
+        rejected: 'Rejected',
+      },
+      customer: {
+        pending: 'Your request has been received.',
+        processing: 'Your request is being processed.',
+        invitation_sent: 'An invitation has been sent to you.',
+        activated: 'Your gift has been activated.',
+        rejected: 'Your request could not be approved.',
+      },
+    },
+    gifts: {
+      customer: {
+        heading: 'My Gifts',
+        subtitle:
+          'Explore available digital gifts for BuraqFlow members and track the status of your gift requests.',
+        availableOffersHeading: 'Available Gifts',
+        myRequestsHeading: 'My Gift Requests',
+        emptyOffersTitle: 'No active gifts right now',
+        emptyOffersBody:
+          'Check back soon for new member gifts and exclusive digital benefits.',
+        emptyRequestsTitle: 'No gift requests yet',
+        emptyRequestsBody:
+          'When you request an available gift above, you can follow its processing and activation status here.',
+        processingTimeLabel: 'Processing Time',
+        hoursUnit: 'hours',
+        benefitLabel: 'Benefit',
+        requestGiftButton: 'Request Gift',
+        viewDetailsButton: 'View Details & Request',
+        viewMyRequestButton: 'View Request Status',
+        alreadyRequestedBadge: 'Requested',
+        submitRequestButton: 'Submit Gift Request',
+        submittingRequest: 'Submitting request...',
+        requestFormHeading: 'Gift Request Details',
+        requiredFieldError: 'This field is required.',
+        invalidEmailFieldError: 'Please enter a valid email address.',
+        fieldTooLongError: 'Value exceeds the maximum allowed length.',
+        alreadyRequestedError:
+          'You have already submitted a request for this gift from your account.',
+        maxRequestsReachedError:
+          'This gift offer has reached its maximum number of requests.',
+        offerInactiveError: 'This gift offer is no longer active.',
+        confirmEmailRequiredError:
+          'Please confirm your email address before submitting a gift request.',
+        genericSubmitError: 'Unable to submit your gift request. Please try again.',
+        successMessageTemplate:
+          'Your request has been received successfully. It will be processed within a maximum of {hours} hours. You will receive the gift invitation from the service provider—please check your email inbox.',
+        submittedOnLabel: 'Submitted On',
+        submittedDetailsLabel: 'Submitted Details',
+        requestRefLabel: 'Request ID',
+        statusLabel: 'Status',
+        processedAtLabel: 'Processed',
+        invitationSentAtLabel: 'Invitation Sent',
+        activatedAtLabel: 'Activated',
+        closeModal: 'Close',
+        refreshButton: 'Refresh',
+      },
+      admin: {
+        heading: 'Gift Center',
+        subtitle:
+          'Create and manage member gift offers with dynamic request forms and track manual gift fulfillment.',
+        subTabOffers: 'Manage Offers',
+        subTabRequests: 'Gift Requests',
+        addOfferButton: 'Add Gift Offer',
+        emptyOffers: 'No gift offers have been created yet.',
+        colOffer: 'Gift Offer',
+        colBenefit: 'Benefit',
+        colFields: 'Form Fields',
+        colProcessing: 'Processing',
+        colMaxRequests: 'Limit',
+        colOrder: 'Order',
+        colStatus: 'Visibility',
+        colActions: 'Actions',
+        unlimitedLabel: 'Unlimited',
+        fieldsCountSuffix: 'fields',
+        deleteOfferConfirmTitle: 'Delete Gift Offer',
+        deleteOfferConfirmMessage:
+          'Permanently delete this gift offer? Offers that already have customer requests cannot be deleted—deactivate them instead.',
+        offerModalCreateTitle: 'Create Gift Offer',
+        offerModalEditTitle: 'Edit Gift Offer',
+        saveOfferButton: 'Save Gift Offer',
+        updateOfferButton: 'Update Gift Offer',
+        offerImageSectionTitle: 'Gift Image (Optional)',
+        offerImageHelper:
+          'Upload to product-images bucket (JPG, PNG, WebP, AVIF up to 5 MB) or paste an HTTPS image URL.',
+        offerImagePlaceholder: 'gifts/... or https://example.com/gift.webp',
+        nameEnLabel: 'Gift Name (English)',
+        nameArLabel: 'Gift Name (Arabic)',
+        descriptionEnLabel: 'Description (English)',
+        descriptionArLabel: 'Description (Arabic)',
+        benefitEnLabel: 'Benefit Details (English)',
+        benefitArLabel: 'Benefit Details (Arabic)',
+        processingHoursLabel: 'Processing Time (Hours)',
+        maxRequestsLabel: 'Max Requests (Optional)',
+        maxRequestsPlaceholder: 'Leave blank for unlimited',
+        sortOrderLabel: 'Display Order',
+        isActiveLabel: 'Active for customers (is_active)',
+        formFieldsSectionTitle: 'Dynamic Request Form Fields',
+        formFieldsSectionSubtitle:
+          'Define the inputs customers must complete when requesting this gift (e.g., Canva email). Never ask for passwords or verification codes.',
+        addFieldButton: 'Add Field',
+        noFieldsHint:
+          'No custom form fields configured. Customers will submit directly using their account email.',
+        fieldKeyLabel: 'Field Key (snake_case)',
+        fieldTypeLabel: 'Field Type',
+        fieldTypeEmail: 'Email (email)',
+        fieldTypeText: 'Text (text)',
+        fieldRequiredLabel: 'Required',
+        fieldLabelEn: 'Label (English)',
+        fieldLabelAr: 'Label (Arabic)',
+        fieldPlaceholderEn: 'Placeholder (English)',
+        fieldPlaceholderAr: 'Placeholder (Arabic)',
+        removeFieldButton: 'Remove',
+        requestsSearchPlaceholder: 'Search by customer, email, gift, or form data...',
+        allOffersFilter: 'All Gift Offers',
+        allStatusesFilter: 'All Statuses',
+        sortNewest: 'Newest First',
+        sortOldest: 'Oldest First',
+        colRequestId: 'Request #',
+        colGift: 'Gift',
+        colCustomer: 'Customer',
+        colAccountEmail: 'Account Email',
+        colRequestData: 'Submitted Data',
+        colDate: 'Date',
+        colRequestStatus: 'Status',
+        colAdminNote: 'Admin Note',
+        emptyRequestsTitle: 'No matching gift requests',
+        emptyRequestsBody:
+          'Customer gift requests submitted from My Gifts will appear here for manual fulfillment.',
+        manageRequestButton: 'Inspect / Update',
+        copyButton: 'Copy',
+        copiedLabel: 'Copied',
+        requestModalTitle: 'Manage Gift Request',
+        customerSection: 'Customer Account',
+        submittedDataSection: 'Submitted Form Data',
+        noSubmittedData: 'No form fields were submitted with this request.',
+        timestampsSection: 'Status Timeline',
+        createdAtLabel: 'Created',
+        updatedAtLabel: 'Updated',
+        processedAtLabel: 'Processed',
+        invitationSentAtLabel: 'Invitation Sent',
+        activatedAtLabel: 'Activated',
+        notYetLabel: '—',
+        adminNoteLabel: 'Internal Admin Note',
+        adminNotePlaceholder:
+          'Invitation details, verification note, or internal fulfillment remarks...',
+        saveRequestButton: 'Save Request Update',
+        savingRequest: 'Saving...',
+        requestSavedNotice: 'Gift request status and timestamps updated.',
+      },
+    },
   },
   ar: {
     meta: {
@@ -964,6 +1268,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       switchLanguage: 'English',
       account: 'حسابي',
       myOrders: 'طلباتي',
+      myGifts: 'هداياي',
       signIn: 'تسجيل الدخول',
       register: 'إنشاء حساب',
       signOut: 'تسجيل الخروج',
@@ -1201,6 +1506,7 @@ export const translations: Record<Language, TranslationDictionary> = {
         products: 'المنتجات',
         categories: 'الأقسام',
         orders: 'الطلبات',
+        gifts: 'إدارة الهدايا',
         customers: 'العملاء',
         settings: 'الإعدادات',
       },
@@ -1376,6 +1682,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       subtitle: 'أدر بيانات ملفك الشخصي وتابع حالة طلباتك اليدوية.',
       navProfile: 'الملف الشخصي',
       navOrders: 'سجل الطلبات',
+      navGifts: 'هداياي',
       loginTitle: 'تسجيل دخول العميل',
       loginSubtitle: 'سجّل الدخول لتقديم الطلبات ومتابعة سجل طلباتك في BuraqFlow.',
       registerTitle: 'إنشاء حساب عميل',
@@ -1465,6 +1772,162 @@ export const translations: Record<Language, TranslationDictionary> = {
         'تم إرسال رسالة تأكيد جديدة. يرجى التحقق من بريدك الوارد أو مجلد الرسائل غير المرغوب فيها في Gmail.',
       resendCooldownHint: 'يمكنك إعادة الإرسال بعد',
       secondsShort: 'ث',
+    },
+    giftStatuses: {
+      short: {
+        pending: 'تم الاستلام',
+        processing: 'قيد المعالجة',
+        invitation_sent: 'تم إرسال الدعوة',
+        activated: 'تم التفعيل',
+        rejected: 'مرفوض',
+      },
+      customer: {
+        pending: 'تم استلام طلبك.',
+        processing: 'طلبك قيد المعالجة.',
+        invitation_sent: 'تم إرسال الدعوة إليك.',
+        activated: 'تم تفعيل هديتك.',
+        rejected: 'تعذر قبول طلبك.',
+      },
+    },
+    gifts: {
+      customer: {
+        heading: 'هداياي',
+        subtitle:
+          'استعرض الهدايا الرقمية المتاحة لأعضاء BuraqFlow وتابع حالة طلبات الهدايا الخاصة بك.',
+        availableOffersHeading: 'الهدايا المتاحة',
+        myRequestsHeading: 'سجل طلبات الهدايا',
+        emptyOffersTitle: 'لا توجد هدايا متاحة حالياً',
+        emptyOffersBody:
+          'تابع هذه الصفحة قريباً للاطلاع على أحدث الهدايا والمزايا الرقمية لأعضاء المتجر.',
+        emptyRequestsTitle: 'لا توجد طلبات هدايا بعد',
+        emptyRequestsBody:
+          'عند طلب أي هدية متاحة أعلاه، ستظهر تفاصيل الطلب وحالة معالجته وتفعيله هنا.',
+        processingTimeLabel: 'مدة المعالجة',
+        hoursUnit: 'ساعة',
+        benefitLabel: 'المنفعة',
+        requestGiftButton: 'طلب الهدية',
+        viewDetailsButton: 'عرض التفاصيل والطلب',
+        viewMyRequestButton: 'عرض حالة طلبي',
+        alreadyRequestedBadge: 'تم الطلب',
+        submitRequestButton: 'إرسال طلب الهدية',
+        submittingRequest: 'جارٍ إرسال الطلب...',
+        requestFormHeading: 'بيانات طلب الهدية',
+        requiredFieldError: 'هذا الحقل مطلوب.',
+        invalidEmailFieldError: 'يرجى إدخال عنوان بريد إلكتروني صحيح.',
+        fieldTooLongError: 'القيمة تتجاوز الحد الأقصى المسموح به.',
+        alreadyRequestedError:
+          'لقد قمت بتقديم طلب لهذه الهدية مسبقاً من هذا الحساب.',
+        maxRequestsReachedError:
+          'وصل هذا العرض إلى الحد الأقصى المسموح به من الطلبات.',
+        offerInactiveError: 'هذه الهدية غير متاحة للطلب حالياً.',
+        confirmEmailRequiredError:
+          'يرجى تأكيد بريدك الإلكتروني أولاً قبل تقديم طلب هدية.',
+        genericSubmitError: 'تعذر إرسال طلب الهدية. يرجى المحاولة مرة أخرى.',
+        successMessageTemplate:
+          'تم استلام طلبك بنجاح. ستتم معالجة طلبك خلال مدة أقصاها {hours} ساعة. ستصلك دعوة الهدية عبر الجهة المقدمة للخدمة، يرجى مراجعة بريدك الإلكتروني.',
+        submittedOnLabel: 'تاريخ التقديم',
+        submittedDetailsLabel: 'البيانات المُدخلة',
+        requestRefLabel: 'رقم الطلب',
+        statusLabel: 'الحالة',
+        processedAtLabel: 'تاريخ المعالجة',
+        invitationSentAtLabel: 'تاريخ إرسال الدعوة',
+        activatedAtLabel: 'تاريخ التفعيل',
+        closeModal: 'إغلاق',
+        refreshButton: 'تحديث',
+      },
+      admin: {
+        heading: 'إدارة الهدايا',
+        subtitle:
+          'أنشئ عروض الهدايا وتحكم في نماذجها الديناميكية وتابع طلبات الزبائن وتحديث حالاتها يدوياً.',
+        subTabOffers: 'إدارة العروض',
+        subTabRequests: 'طلبات الهدايا',
+        addOfferButton: 'إضافة هدية',
+        emptyOffers: 'لم يتم إنشاء أي عروض هدايا حتى الآن.',
+        colOffer: 'الهدية',
+        colBenefit: 'المنفعة',
+        colFields: 'الحقول',
+        colProcessing: 'المعالجة',
+        colMaxRequests: 'الحد الأقصى',
+        colOrder: 'الترتيب',
+        colStatus: 'الحالة',
+        colActions: 'إجراءات',
+        unlimitedLabel: 'بدون حد',
+        fieldsCountSuffix: 'حقول',
+        deleteOfferConfirmTitle: 'حذف عرض الهدية',
+        deleteOfferConfirmMessage:
+          'هل تريد حذف هذا العرض نهائياً؟ لا يمكن حذف العروض المرتبطة بطلبات زبائن؛ يمكنك إيقاف تفعيلها بدلاً من ذلك.',
+        offerModalCreateTitle: 'إضافة هدية جديدة',
+        offerModalEditTitle: 'تعديل بيانات الهدية',
+        saveOfferButton: 'حفظ الهدية',
+        updateOfferButton: 'تحديث الهدية',
+        offerImageSectionTitle: 'صورة الهدية (اختياري)',
+        offerImageHelper:
+          'ارفع صورة إلى product-images (بحد أقصى 5 ميجابايت) أو أدخل رابط صورة HTTPS مباشر.',
+        offerImagePlaceholder: 'gifts/... أو https://example.com/gift.webp',
+        nameEnLabel: 'اسم الهدية (إنجليزي)',
+        nameArLabel: 'اسم الهدية (عربي)',
+        descriptionEnLabel: 'وصف الهدية (إنجليزي)',
+        descriptionArLabel: 'وصف الهدية (عربي)',
+        benefitEnLabel: 'تفاصيل المنفعة (إنجليزي)',
+        benefitArLabel: 'تفاصيل المنفعة (عربي)',
+        processingHoursLabel: 'مدة المعالجة (بالساعات)',
+        maxRequestsLabel: 'الحد الأقصى للطلبات (اختياري)',
+        maxRequestsPlaceholder: 'اتركه فارغاً ليكون بدون حد',
+        sortOrderLabel: 'ترتيب العرض',
+        isActiveLabel: 'متاحة للطلب في حسابات الزبائن (is_active)',
+        formFieldsSectionTitle: 'حقول النموذج الديناميكي للزبون',
+        formFieldsSectionSubtitle:
+          'حدد الحقول التي يملؤها الزبون عند طلب هذه الهدية (مثل بريد Canva). لا تطلب كلمات المرور أو رموز التحقق أبداً.',
+        addFieldButton: 'إضافة حقل',
+        noFieldsHint:
+          'لا توجد حقول إضافية محددة. سيتم تقديم الطلب مباشرة باستخدام بريد حساب الزبون.',
+        fieldKeyLabel: 'مفتاح الحقل (بالإنجليزية مثل canva_email)',
+        fieldTypeLabel: 'نوع الحقل',
+        fieldTypeEmail: 'بريد إلكتروني (email)',
+        fieldTypeText: 'نص (text)',
+        fieldRequiredLabel: 'حقل مطلوب',
+        fieldLabelEn: 'العنوان (إنجليزي)',
+        fieldLabelAr: 'العنوان (عربي)',
+        fieldPlaceholderEn: 'النص التوضيحي (إنجليزي)',
+        fieldPlaceholderAr: 'النص التوضيحي (عربي)',
+        removeFieldButton: 'حذف',
+        requestsSearchPlaceholder: 'ابحث بالاسم أو البريد أو الهدية أو بيانات الطلب...',
+        allOffersFilter: 'جميع الهدايا',
+        allStatusesFilter: 'جميع الحالات',
+        sortNewest: 'الأحدث أولاً',
+        sortOldest: 'الأقدم أولاً',
+        colRequestId: 'رقم الطلب',
+        colGift: 'الهدية',
+        colCustomer: 'الزبون',
+        colAccountEmail: 'بريد الحساب',
+        colRequestData: 'بيانات الطلب',
+        colDate: 'التاريخ',
+        colRequestStatus: 'الحالة',
+        colAdminNote: 'ملاحظة الإدارة',
+        emptyRequestsTitle: 'لا توجد طلبات هدايا مطابقة',
+        emptyRequestsBody:
+          'ستظهر هنا طلبات الهدايا التي يرسلها الزبائن من صفحة هداياي لمعالجتها يدوياً.',
+        manageRequestButton: 'عرض / تحديث',
+        copyButton: 'نسخ',
+        copiedLabel: 'تم النسخ',
+        requestModalTitle: 'إدارة طلب الهدية',
+        customerSection: 'بيانات حساب الزبون',
+        submittedDataSection: 'بيانات الطلب المُدخلة',
+        noSubmittedData: 'لا توجد بيانات نموذج مرفقة مع هذا الطلب.',
+        timestampsSection: 'السجل الزمني للحالة',
+        createdAtLabel: 'تاريخ التقديم',
+        updatedAtLabel: 'آخر تحديث',
+        processedAtLabel: 'تاريخ المعالجة',
+        invitationSentAtLabel: 'تاريخ إرسال الدعوة',
+        activatedAtLabel: 'تاريخ التفعيل',
+        notYetLabel: '—',
+        adminNoteLabel: 'ملاحظة إدارية داخلية',
+        adminNotePlaceholder:
+          'تفاصيل الدعوة أو ملاحظات التحقق أو تعليقات داخلية للإدارة...',
+        saveRequestButton: 'حفظ التحديث',
+        savingRequest: 'جارٍ الحفظ...',
+        requestSavedNotice: 'تم تحديث حالة الطلب والتواريخ المرتبطة بها.',
+      },
     },
   },
 };

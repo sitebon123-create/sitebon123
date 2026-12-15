@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronUp,
+  Gift,
   LogOut,
   Package,
   RefreshCw,
@@ -104,6 +105,20 @@ export function CustomerOrdersPage() {
           >
             <Package className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
             <span>{t.account.navOrders}</span>
+          </NavLink>
+
+          <NavLink
+            to="/account/gifts"
+            className={({ isActive }) =>
+              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                isActive
+                  ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
+                  : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
+              }`
+            }
+          >
+            <Gift className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <span>{t.account.navGifts}</span>
           </NavLink>
 
           <button

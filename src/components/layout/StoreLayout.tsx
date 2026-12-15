@@ -198,6 +198,18 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                   >
                     {t.nav.myOrders}
                   </NavLink>
+                  <NavLink
+                    to="/account/gifts"
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-indigo-600/15 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`
+                    }
+                  >
+                    {t.nav.myGifts}
+                  </NavLink>
                 </>
               ) : (
                 <>
@@ -309,6 +321,16 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                     {user ? t.nav.myOrders : t.nav.register}
                   </Link>
                 </li>
+                {user && (
+                  <li>
+                    <Link
+                      to="/account/gifts"
+                      className="transition-colors hover:text-white"
+                    >
+                      {t.nav.myGifts}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link to="/admin" className="transition-colors hover:text-white">
                     {t.nav.admin}

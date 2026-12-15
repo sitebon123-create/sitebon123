@@ -8,6 +8,7 @@ import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminPage } from './pages/AdminPage';
 import { ContactPage } from './pages/ContactPage';
 import { CustomerAccountPage } from './pages/CustomerAccountPage';
+import { CustomerGiftsPage } from './pages/CustomerGiftsPage';
 import { CustomerLoginPage } from './pages/CustomerLoginPage';
 import { CustomerOrdersPage } from './pages/CustomerOrdersPage';
 import { CustomerRegisterPage } from './pages/CustomerRegisterPage';
@@ -105,6 +106,16 @@ export default function App() {
                 <StoreLayout>
                   <CustomerProtectedRoute>
                     <CustomerOrdersPage />
+                  </CustomerProtectedRoute>
+                </StoreLayout>
+              }
+            />
+            <Route
+              path="/account/gifts"
+              element={
+                <StoreLayout>
+                  <CustomerProtectedRoute>
+                    <CustomerGiftsPage />
                   </CustomerProtectedRoute>
                 </StoreLayout>
               }

@@ -172,3 +172,97 @@ export function deriveStockStatus(stockQuantity: number): StockStatus {
   if (stockQuantity <= 5) return 'limited';
   return 'in_stock';
 }
+
+/* ============================================================================
+ * Gift Center Domain Types (`public.gift_offers` & `public.gift_requests`)
+ * ========================================================================== */
+
+export const GIFT_REQUEST_STATUSES = [
+  'pending',
+  'processing',
+  'invitation_sent',
+  'activated',
+  'rejected',
+] as const;
+
+export type GiftRequestStatus = (typeof GIFT_REQUEST_STATUSES)[number];
+
+export function isValidGiftRequestStatus(value: string): value is GiftRequestStatus {
+  return (GIFT_REQUEST_STATUSES as readonly string[]).includes(value);
+}
+
+export type GiftFormFieldType = 'email' | 'text';
+
+export interface GiftFormField {
+  key: string;
+  label_ar: string;
+  label_en: string;
+  type: GiftFormFieldType;
+  required: boolean;
+  placeholder_ar: string;
+  placeholder_en: string;
+}
+
+export interface GiftOffer {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  description_ar: string;
+  description_en: string;
+  benefit_ar: string;
+  benefit_en: string;
+  image_url: string | null;
+  /** Resolved browser-ready URL when image_url is a Storage path or valid HTTPS URL */
+  resolved_image_url: string | null;
+  form_fields: GiftFormField[];
+  processing_time_hours: number;
+  max_requests: number | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Customer-safe gift request projection: never includes internal `admin_note`. */
+export interface CustomerGiftRequest {
+  id: string;
+  gift_offer_id: string;
+  user_id: string;
+  account_email: string;
+  gift_name_ar_snapshot: string;
+  gift_name_en_snapshot: string;
+  request_data: Record<string, string>;
+  status: GiftRequestStatus;
+  created_at: string;
+  updated_at: string;
+  processed_at: string | null;
+  invitation_sent_at: string | null;
+  activated_at: string | null;
+}
+
+/** Admin gift request projection enriched with notes from `get_admin_gift_request_notes` RPC. */
+export interface AdminGiftRequest extends CustomerGiftRequest {
+  admin_note: string | null;
+  customer_profile?: CustomerProfile | null;
+}
+
+export interface GiftOfferMutationInput {
+  name_ar: string;
+  name_en: string;
+  description_ar: string;
+  description_en: string;
+  benefit_ar: string;
+  benefit_en: string;
+  image_url: string | null;
+  form_fields: GiftFormField[];
+  processing_time_hours: number;
+  max_requests: number | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface AdminGiftRequestUpdateInput {
+  status: GiftRequestStatus;
+  admin_note?: string | null;
+}
+

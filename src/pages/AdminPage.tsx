@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   FolderKanban,
+  Gift,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -45,17 +46,32 @@ import {
   type AdminWorkspaceData,
 } from '../services/adminService';
 import {
+  createAdminGiftOffer,
+  deleteAdminGiftOffer,
+  getAdminGiftCenterData,
+  toggleGiftOfferActiveStatus,
+  updateAdminGiftOffer,
+  updateAdminGiftRequest,
+  updateGiftOfferSortOrder,
+  type AdminGiftCenterData,
+} from '../services/giftService';
+import {
   ORDER_STATUSES,
   deriveStockStatus,
+  type AdminGiftRequestUpdateInput,
   type AdminOrderRecord,
   type AdminOrderUpdateInput,
   type Category,
   type CategoryUpdateInput,
+  type GiftOffer,
+  type GiftOfferMutationInput,
   type OrderStatus,
   type Product,
   type ProductMutationInput,
 } from '../types/database';
 import { AdminCategoryModal } from '../components/admin/AdminCategoryModal';
+import { AdminGiftOffers } from '../components/admin/AdminGiftOffers';
+import { AdminGiftRequests } from '../components/admin/AdminGiftRequests';
 import { AdminOrderModal } from '../components/admin/AdminOrderModal';
 import { AdminProductModal } from '../components/admin/AdminProductModal';
 import { BrandLogo } from '../components/common/BrandLogo';
@@ -63,7 +79,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { OrderStatusLabel } from '../components/common/OrderStatusLabel';
 import { ProductImage } from '../components/common/ProductImage';
 
-type AdminTab = 'overview' | 'orders' | 'products' | 'categories';
+type AdminTab = 'overview' | 'orders' | 'products' | 'categories' | 'gifts';
 
 export function AdminPage() {
   const { user, isAdmin, loading: authLoading, signOut } = useAuth();
@@ -115,6 +131,16 @@ export function AdminPage() {
   const [testingConn, setTestingConn] = useState(false);
   const [connResult, setConnResult] = useState<ConnectionTestResult | null>(null);
 
+  // Gift Center state (isolated so existing admin tabs remain unaffected)
+  const [giftSubTab, setGiftSubTab] = useState<'offers' | 'requests'>('offers');
+  const [giftData, setGiftData] = useState<AdminGiftCenterData>({
+    offers: [],
+    requests: [],
+    adminNotesError: null,
+  });
+  const [giftLoading, setGiftLoading] = useState(false);
+  const [giftError, setGiftError] = useState<string | null>(null);
+
   const loadWorkspace = useCallback(async () => {
     setLoadingData(true);
     setDataError(null);
@@ -127,11 +153,23 @@ export function AdminPage() {
     setLoadingData(false);
   }, []);
 
+  const loadGiftCenter = useCallback(async () => {
+    setGiftLoading(true);
+    setGiftError(null);
+    const res = await getAdminGiftCenterData();
+    if (res.error) {
+      setGiftError(res.error);
+    }
+    setGiftData(res.data);
+    setGiftLoading(false);
+  }, []);
+
   useEffect(() => {
     if (canRenderDashboard) {
       loadWorkspace();
+      loadGiftCenter();
     }
-  }, [canRenderDashboard, loadWorkspace]);
+  }, [canRenderDashboard, loadWorkspace, loadGiftCenter]);
 
   const sortedCategories = useMemo(() => {
     if (!workspace) return [];
@@ -199,6 +237,7 @@ export function AdminPage() {
     { id: 'orders', label: t.admin.tabs.orders, icon: ShoppingBag },
     { id: 'products', label: t.admin.tabs.products, icon: Package },
     { id: 'categories', label: t.admin.tabs.categories, icon: FolderKanban },
+    { id: 'gifts', label: t.admin.tabs.gifts, icon: Gift },
   ];
 
   async function handleSignOut() {
@@ -293,6 +332,88 @@ export function AdminPage() {
     const res = await updateAdminOrder(orderId, input);
     if (!res.error) {
       await loadWorkspace();
+    }
+    return res;
+  }
+
+  async function handleSaveGiftOffer(
+    input: GiftOfferMutationInput,
+    offerId?: string
+  ) {
+    const res = offerId
+      ? await updateAdminGiftOffer(offerId, input)
+      : await createAdminGiftOffer(input);
+    if (!res.error) {
+      await loadGiftCenter();
+    }
+    return res;
+  }
+
+  async function handleToggleGiftOfferActive(
+    offerId: string,
+    currentActive: boolean
+  ) {
+    if (isReadOnly) return;
+    setGiftError(null);
+    const res = await toggleGiftOfferActiveStatus(offerId, !currentActive);
+    if (res.error) {
+      setGiftError(res.error);
+    } else {
+      await loadGiftCenter();
+    }
+  }
+
+  async function handleMoveGiftOffer(offer: GiftOffer, direction: -1 | 1) {
+    if (isReadOnly) return;
+    const sorted = [...giftData.offers].sort(
+      (a, b) => a.sort_order - b.sort_order
+    );
+    const index = sorted.findIndex((o) => o.id === offer.id);
+    const targetIndex = index + direction;
+    if (index === -1 || targetIndex < 0 || targetIndex >= sorted.length) return;
+
+    const current = sorted[index];
+    const swapWith = sorted[targetIndex];
+    const nextCurrentOrder =
+      current.sort_order === swapWith.sort_order
+        ? current.sort_order + direction
+        : swapWith.sort_order;
+    const nextSwapOrder =
+      current.sort_order === swapWith.sort_order
+        ? swapWith.sort_order
+        : current.sort_order;
+
+    setGiftError(null);
+    const [resA, resB] = await Promise.all([
+      updateGiftOfferSortOrder(current.id, nextCurrentOrder),
+      updateGiftOfferSortOrder(swapWith.id, nextSwapOrder),
+    ]);
+
+    if (resA.error || resB.error) {
+      setGiftError(resA.error || resB.error);
+    } else {
+      await loadGiftCenter();
+    }
+  }
+
+  async function handleDeleteGiftOffer(offer: GiftOffer) {
+    if (isReadOnly) return;
+    setGiftError(null);
+    const res = await deleteAdminGiftOffer(offer.id, offer.image_url);
+    if (res.error) {
+      setGiftError(res.error);
+    } else {
+      await loadGiftCenter();
+    }
+  }
+
+  async function handleUpdateGiftRequest(
+    requestId: string,
+    input: AdminGiftRequestUpdateInput
+  ) {
+    const res = await updateAdminGiftRequest(requestId, input);
+    if (!res.error) {
+      await loadGiftCenter();
     }
     return res;
   }
@@ -1259,6 +1380,90 @@ export function AdminPage() {
                       </tbody>
                     </table>
                   </div>
+                </div>
+              )}
+
+              {/* GIFT CENTER TAB */}
+              {activeTab === 'gifts' && (
+                <div className="space-y-5">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                      <h1 className="text-xl font-bold text-white">
+                        {t.gifts.admin.heading}
+                      </h1>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {t.gifts.admin.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex rounded-lg border border-slate-800 bg-[#0D1220] p-1 self-start">
+                      <button
+                        type="button"
+                        onClick={() => setGiftSubTab('offers')}
+                        className={`h-8 rounded-md px-3.5 text-xs font-semibold transition-colors ${
+                          giftSubTab === 'offers'
+                            ? 'bg-indigo-600/20 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {t.gifts.admin.subTabOffers} ({giftData.offers.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGiftSubTab('requests')}
+                        className={`h-8 rounded-md px-3.5 text-xs font-semibold transition-colors ${
+                          giftSubTab === 'requests'
+                            ? 'bg-indigo-600/20 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {t.gifts.admin.subTabRequests} ({giftData.requests.length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {giftError && (
+                    <div className="rounded-xl border border-rose-500/30 bg-rose-950/25 px-4 py-3 text-xs text-rose-200 flex items-center justify-between gap-4">
+                      <span>{giftError}</span>
+                      <button
+                        type="button"
+                        onClick={() => setGiftError(null)}
+                        className="text-rose-300 hover:text-white shrink-0"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+
+                  {giftLoading ? (
+                    <div className="space-y-3">
+                      {Array.from({ length: 3 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="h-16 animate-pulse rounded-xl border border-slate-800 bg-[#101524]"
+                        />
+                      ))}
+                    </div>
+                  ) : giftSubTab === 'offers' ? (
+                    <AdminGiftOffers
+                      offers={giftData.offers}
+                      requests={giftData.requests}
+                      readOnly={isReadOnly}
+                      onSaveOffer={handleSaveGiftOffer}
+                      onToggleActive={handleToggleGiftOfferActive}
+                      onMoveOffer={handleMoveGiftOffer}
+                      onDeleteOffer={handleDeleteGiftOffer}
+                    />
+                  ) : (
+                    <AdminGiftRequests
+                      offers={giftData.offers}
+                      requests={giftData.requests}
+                      adminNotesError={giftData.adminNotesError}
+                      readOnly={isReadOnly}
+                      onRefresh={loadGiftCenter}
+                      onUpdateRequest={handleUpdateGiftRequest}
+                    />
+                  )}
                 </div>
               )}
             </>
