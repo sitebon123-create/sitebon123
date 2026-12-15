@@ -85,7 +85,7 @@ export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: false,
+        detectSessionInUrl: true,
       },
     })
   : null;
@@ -153,7 +153,14 @@ export function formatSupabaseError(
     msg.toLowerCase().includes('row-level security') ||
     msg.toLowerCase().includes('permission denied')
   ) {
-    return 'Access denied by Supabase Row Level Security. Ensure your authenticated account exists in public.admin_users.';
+    return 'Access denied by Supabase Row Level Security. Please ensure you are signed in with the required permissions.';
+  }
+
+  if (
+    msg.toLowerCase().includes('jwt expired') ||
+    msg.toLowerCase().includes('invalid jwt')
+  ) {
+    return 'Your session has expired. Please sign in again to continue.';
   }
 
   if (code === '23505') {

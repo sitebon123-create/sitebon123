@@ -10,6 +10,8 @@ export interface TelegramOrderPayload {
   language: Language;
   telegramHandle?: string;
   currency?: string;
+  orderNumber?: string;
+  serverTotalAmount?: number;
 }
 
 export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string {
@@ -21,14 +23,32 @@ export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string
     quantity,
     language,
     currency = STORE_CONFIG.defaultCurrency,
+    orderNumber,
+    serverTotalAmount,
   } = payload;
 
   const safeQty = Math.max(1, Math.min(99, Math.floor(quantity)));
-  const total = unitPrice * safeQty;
+  const total =
+    typeof serverTotalAmount === 'number' && Number.isFinite(serverTotalAmount)
+      ? serverTotalAmount
+      : unitPrice * safeQty;
   const formattedUnitPrice = formatCurrency(unitPrice, currency);
   const formattedTotal = formatCurrency(total, currency);
 
   if (language === 'ar') {
+    if (orderNumber) {
+      return [
+        'مرحباً فريق BuraqFlow، لقد قمت بإنشاء طلب جديد عبر الموقع:',
+        '',
+        `رقم الطلب: ${orderNumber}`,
+        `المنتج: ${productName}`,
+        `الكمية: ${safeQty}`,
+        `الإجمالي: ${formattedTotal}`,
+        '',
+        'يرجى تأكيد التوفر وتزويدي بتفاصيل الدفع والتسليم اليدوي.',
+      ].join('\n');
+    }
+
     return [
       'مرحباً فريق BuraqFlow، أود طلب المنتج التالي:',
       '',
@@ -40,6 +60,19 @@ export function buildTelegramOrderMessage(payload: TelegramOrderPayload): string
       ...(safeQty > 1 ? [`الإجمالي التقديري: ${formattedTotal}`] : []),
       '',
       'يرجى تأكيد التوفر وتفاصيل إتمام الطلب.',
+    ].join('\n');
+  }
+
+  if (orderNumber) {
+    return [
+      'Hello BuraqFlow team, I just submitted an order on the website:',
+      '',
+      `Order Number: ${orderNumber}`,
+      `Product: ${productName}`,
+      `Quantity: ${safeQty}`,
+      `Total: ${formattedTotal}`,
+      '',
+      'Please confirm availability and share manual payment and delivery instructions.',
     ].join('\n');
   }
 

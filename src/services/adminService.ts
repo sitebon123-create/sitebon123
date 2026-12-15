@@ -5,20 +5,32 @@ import {
   supabase,
   supabaseEnv,
 } from '../lib/supabase';
-import type {
-  Category,
-  CategoryUpdateInput,
-  DataSource,
-  Product,
-  ProductMutationInput,
-  ServiceResult,
+import {
+  isValidOrderStatus,
+  type AdminOrderUpdateInput,
+  type Category,
+  type CategoryUpdateInput,
+  type CustomerProfile,
+  type DataSource,
+  type OrderItem,
+  type OrderRecord,
+  type OrderStatus,
+  type Product,
+  type ProductMutationInput,
+  type ServiceResult,
 } from '../types/database';
 import { deleteProductImage, resolveProductImageUrl } from './storageService';
 
 export interface AdminWorkspaceData {
   products: Product[];
   categories: Category[];
+  orders: OrderRecord[];
   source: DataSource;
+}
+
+function normalizeAdminOrderStatus(raw: unknown): OrderStatus {
+  const value = String(raw ?? 'pending_confirmation');
+  return isValidOrderStatus(value) ? value : 'pending_confirmation';
 }
 
 /**
@@ -46,7 +58,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
   if (!isSupabaseConfigured || !supabase) {
     if (supabaseEnv.isProduction) {
       return {
-        data: { products: [], categories: [], source: 'supabase' },
+        data: { products: [], categories: [], orders: [], source: 'supabase' },
         source: 'supabase',
         error:
           'Supabase environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are required.',
@@ -57,6 +69,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
       data: {
         products: PREVIEW_PRODUCTS,
         categories: PREVIEW_CATEGORIES,
+        orders: [],
         source: 'preview',
       },
       source: 'preview',
@@ -65,7 +78,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
   }
 
   try {
-    const [productsRes, categoriesRes] = await Promise.all([
+    const [productsRes, categoriesRes, ordersRes] = await Promise.all([
       supabase
         .from('products')
         .select(
@@ -82,16 +95,96 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
         .from('categories')
         .select('id, name_ar, name_en, slug, is_active, sort_order, created_at, updated_at')
         .order('sort_order', { ascending: true }),
+      supabase
+        .from('orders')
+        .select(
+          'id, order_number, customer_user_id, status, currency, subtotal, total_amount, customer_note, admin_note, created_at, updated_at'
+        )
+        .order('created_at', { ascending: false }),
     ]);
 
-    const firstError = productsRes.error || categoriesRes.error;
+    const firstError = productsRes.error || categoriesRes.error || ordersRes.error;
     if (firstError) {
       return {
-        data: { products: [], categories: [], source: 'supabase' },
+        data: { products: [], categories: [], orders: [], source: 'supabase' },
         source: 'supabase',
         error: formatSupabaseError(firstError, 'Failed to load admin data from Supabase.'),
       };
     }
+
+    const orderRows = ordersRes.data ?? [];
+    const orderIds = orderRows.map((o) => o.id);
+    const customerIds = Array.from(
+      new Set(orderRows.map((o) => o.customer_user_id).filter(Boolean))
+    );
+
+    const [itemsRes, profilesRes] = await Promise.all([
+      orderIds.length > 0
+        ? supabase
+            .from('order_items')
+            .select(
+              'id, order_id, product_id, product_name_ar_snapshot, product_name_en_snapshot, image_path_snapshot, unit_price, currency, quantity, line_total, created_at'
+            )
+            .in('order_id', orderIds)
+            .order('created_at', { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+      customerIds.length > 0
+        ? supabase
+            .from('customer_profiles')
+            .select('user_id, full_name, phone, created_at, updated_at')
+            .in('user_id', customerIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    const itemsByOrder = new Map<string, OrderItem[]>();
+    for (const row of itemsRes.data ?? []) {
+      const rec = row as unknown as Record<string, unknown>;
+      const imagePath =
+        typeof rec.image_path_snapshot === 'string' && rec.image_path_snapshot.trim()
+          ? rec.image_path_snapshot.trim()
+          : null;
+      const item: OrderItem = {
+        id: String(rec.id),
+        order_id: String(rec.order_id),
+        product_id: rec.product_id ? String(rec.product_id) : null,
+        product_name_ar_snapshot: String(rec.product_name_ar_snapshot ?? ''),
+        product_name_en_snapshot: String(rec.product_name_en_snapshot ?? ''),
+        image_path_snapshot: imagePath,
+        image_url: resolveProductImageUrl(imagePath),
+        unit_price: Number(rec.unit_price ?? 0),
+        currency:
+          typeof rec.currency === 'string' && rec.currency.trim()
+            ? rec.currency.trim()
+            : 'USD',
+        quantity: Math.max(1, Math.floor(Number(rec.quantity ?? 1))),
+        line_total: Number(rec.line_total ?? 0),
+        created_at: String(rec.created_at ?? new Date().toISOString()),
+      };
+      const existing = itemsByOrder.get(item.order_id) ?? [];
+      existing.push(item);
+      itemsByOrder.set(item.order_id, existing);
+    }
+
+    const profilesByUserId = new Map<string, CustomerProfile>();
+    for (const prof of (profilesRes.data ?? []) as CustomerProfile[]) {
+      profilesByUserId.set(prof.user_id, prof);
+    }
+
+    const normalizedOrders: OrderRecord[] = orderRows.map((ord) => ({
+      id: ord.id,
+      order_number: ord.order_number,
+      customer_user_id: ord.customer_user_id,
+      status: normalizeAdminOrderStatus(ord.status),
+      currency: ord.currency || 'USD',
+      subtotal: Number(ord.subtotal ?? 0),
+      total_amount: Number(ord.total_amount ?? 0),
+      customer_note: ord.customer_note ?? null,
+      admin_note: ord.admin_note ?? null,
+      created_at: ord.created_at,
+      updated_at: ord.updated_at,
+      items: itemsByOrder.get(ord.id) ?? [],
+      customer_profile: profilesByUserId.get(ord.customer_user_id) ?? null,
+    }));
 
     const normalizedProducts: Product[] = (productsRes.data ?? []).map((row) => {
       const rec = row as unknown as Record<string, unknown>;
@@ -139,6 +232,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
       data: {
         products: normalizedProducts,
         categories: (categoriesRes.data ?? []) as Category[],
+        orders: normalizedOrders,
         source: 'supabase',
       },
       source: 'supabase',
@@ -146,7 +240,7 @@ export async function getAdminWorkspaceData(): Promise<ServiceResult<AdminWorksp
     };
   } catch (err) {
     return {
-      data: { products: [], categories: [], source: 'supabase' },
+      data: { products: [], categories: [], orders: [], source: 'supabase' },
       source: 'supabase',
       error: err instanceof Error ? err.message : 'Network error loading admin data.',
     };
@@ -378,5 +472,34 @@ export async function deleteAdminCategory(
   const { error } = await supabase.from('categories').delete().eq('id', categoryId);
   return {
     error: error ? formatSupabaseError(error, 'Failed to delete category.') : null,
+  };
+}
+
+/* ============================================================================
+ * Admin Order Management (Verified admin_users only; RLS enforced)
+ * ========================================================================== */
+
+export async function updateAdminOrder(
+  orderId: string,
+  input: AdminOrderUpdateInput
+): Promise<{ error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: 'Live Supabase connection required to update orders.' };
+  }
+
+  if (!isValidOrderStatus(input.status)) {
+    return { error: 'Invalid order status value.' };
+  }
+
+  const { error } = await supabase
+    .from('orders')
+    .update({
+      status: input.status,
+      admin_note: input.admin_note?.trim() || null,
+    })
+    .eq('id', orderId);
+
+  return {
+    error: error ? formatSupabaseError(error, 'Failed to update order.') : null,
   };
 }

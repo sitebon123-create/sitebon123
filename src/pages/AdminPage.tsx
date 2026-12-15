@@ -16,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShoppingBag,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ import {
   toggleCategoryActiveStatus,
   toggleProductActiveStatus,
   updateAdminCategory,
+  updateAdminOrder,
   updateAdminProduct,
   updateCategorySortOrder,
   updateProductSortOrder,
@@ -43,19 +45,25 @@ import {
   type AdminWorkspaceData,
 } from '../services/adminService';
 import {
+  ORDER_STATUSES,
   deriveStockStatus,
+  type AdminOrderUpdateInput,
   type Category,
   type CategoryUpdateInput,
+  type OrderRecord,
+  type OrderStatus,
   type Product,
   type ProductMutationInput,
 } from '../types/database';
 import { AdminCategoryModal } from '../components/admin/AdminCategoryModal';
+import { AdminOrderModal } from '../components/admin/AdminOrderModal';
 import { AdminProductModal } from '../components/admin/AdminProductModal';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { OrderStatusLabel } from '../components/common/OrderStatusLabel';
 import { ProductImage } from '../components/common/ProductImage';
 
-type AdminTab = 'overview' | 'products' | 'categories';
+type AdminTab = 'overview' | 'orders' | 'products' | 'categories';
 
 export function AdminPage() {
   const { user, isAdmin, loading: authLoading, signOut } = useAuth();
@@ -80,6 +88,8 @@ export function AdminPage() {
   // Filters
   const [productFilter, setProductFilter] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
 
   // Inline stock quantity editing drafts keyed by product ID
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
@@ -92,6 +102,7 @@ export function AdminPage() {
   }>({ open: false, editing: null });
 
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const [pendingDelete, setPendingDelete] = useState<
     | { type: 'product'; item: Product }
@@ -147,6 +158,28 @@ export function AdminPage() {
     });
   }, [sortedProducts, productFilter, productCategoryFilter]);
 
+  const filteredOrders = useMemo(() => {
+    if (!workspace) return [];
+    const q = orderSearch.trim().toLowerCase();
+    return workspace.orders.filter((ord) => {
+      const matchesStatus =
+        orderStatusFilter === 'all' || ord.status === orderStatusFilter;
+      const customerName = ord.customer_profile?.full_name?.toLowerCase() ?? '';
+      const customerPhone = ord.customer_profile?.phone?.toLowerCase() ?? '';
+      const matchesText =
+        !q ||
+        ord.order_number.toLowerCase().includes(q) ||
+        customerName.includes(q) ||
+        customerPhone.includes(q);
+      return matchesStatus && matchesText;
+    });
+  }, [workspace, orderSearch, orderStatusFilter]);
+
+  const selectedOrder: OrderRecord | null = useMemo(() => {
+    if (!selectedOrderId || !workspace) return null;
+    return workspace.orders.find((o) => o.id === selectedOrderId) ?? null;
+  }, [selectedOrderId, workspace]);
+
   // Wait for Supabase Auth session check before redirecting
   if (isSupabaseConfigured && authLoading) {
     return (
@@ -163,6 +196,7 @@ export function AdminPage() {
 
   const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: t.admin.tabs.overview, icon: LayoutDashboard },
+    { id: 'orders', label: t.admin.tabs.orders, icon: ShoppingBag },
     { id: 'products', label: t.admin.tabs.products, icon: Package },
     { id: 'categories', label: t.admin.tabs.categories, icon: FolderKanban },
   ];
@@ -253,6 +287,28 @@ export function AdminPage() {
       await loadWorkspace();
     }
     return res;
+  }
+
+  async function handleUpdateOrder(orderId: string, input: AdminOrderUpdateInput) {
+    const res = await updateAdminOrder(orderId, input);
+    if (!res.error) {
+      await loadWorkspace();
+    }
+    return res;
+  }
+
+  function formatOrderDate(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
   }
 
   async function handleToggleCategoryActive(categoryId: string, currentActive: boolean) {
@@ -611,6 +667,12 @@ export function AdminPage() {
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 py-3">
+                          <span className="font-mono text-slate-200">public.orders</span>
+                          <span className="text-slate-400">
+                            {workspace.orders.length} rows
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 py-3">
                           <span className="font-mono text-slate-200">
                             storage: product-images
                           </span>
@@ -618,6 +680,172 @@ export function AdminPage() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ORDERS TAB */}
+              {activeTab === 'orders' && (
+                <div className="space-y-5">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                      <h1 className="text-xl font-bold text-white">
+                        {t.admin.ordersManager.heading}
+                      </h1>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {t.admin.ordersManager.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="relative">
+                        <Search
+                          className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={orderSearch}
+                          onChange={(e) => setOrderSearch(e.target.value)}
+                          placeholder={t.admin.ordersManager.searchPlaceholder}
+                          className="h-10 rounded-lg border border-slate-800 bg-[#101524] ps-9 pe-3 text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <select
+                        value={orderStatusFilter}
+                        onChange={(e) =>
+                          setOrderStatusFilter(e.target.value as 'all' | OrderStatus)
+                        }
+                        aria-label={t.admin.ordersManager.colStatus}
+                        className="h-10 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                      >
+                        <option value="all">{t.admin.ordersManager.allStatuses}</option>
+                        {ORDER_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {t.orderStatuses[st]}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={loadWorkspace}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 hover:border-slate-700"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.catalog.retry}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
+                    <table className="w-full text-start text-xs">
+                      <thead className="border-b border-slate-800 bg-[#0D1220] text-slate-400">
+                        <tr>
+                          <th className="px-4 py-3 text-start font-semibold">
+                            {t.admin.ordersManager.colOrderNumber}
+                          </th>
+                          <th className="px-4 py-3 text-start font-semibold">
+                            {t.admin.ordersManager.colCustomer}
+                          </th>
+                          <th className="px-4 py-3 text-start font-semibold">
+                            {t.admin.ordersManager.colItems}
+                          </th>
+                          <th className="px-4 py-3 text-end font-semibold">
+                            {t.admin.ordersManager.colTotal}
+                          </th>
+                          <th className="px-4 py-3 text-start font-semibold">
+                            {t.admin.ordersManager.colStatus}
+                          </th>
+                          <th className="px-4 py-3 text-start font-semibold">
+                            {t.admin.ordersManager.colDate}
+                          </th>
+                          <th className="px-4 py-3 text-end font-semibold">
+                            {t.admin.ordersManager.colActions}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/70">
+                        {filteredOrders.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="px-4 py-12 text-center">
+                              <p className="text-sm font-semibold text-white">
+                                {t.admin.ordersManager.emptyTitle}
+                              </p>
+                              <p className="mt-1 text-xs text-slate-400">
+                                {t.admin.ordersManager.emptyDescription}
+                              </p>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredOrders.map((ord) => {
+                            const totalQty = ord.items.reduce(
+                              (sum, item) => sum + item.quantity,
+                              0
+                            );
+                            const firstItem = ord.items[0];
+                            const firstItemName = firstItem
+                              ? lang === 'ar'
+                                ? firstItem.product_name_ar_snapshot
+                                : firstItem.product_name_en_snapshot
+                              : '—';
+
+                            return (
+                              <tr
+                                key={ord.id}
+                                className="transition-colors hover:bg-slate-800/30"
+                              >
+                                <td className="px-4 py-3 font-mono font-semibold text-white whitespace-nowrap">
+                                  {ord.order_number}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="font-medium text-white truncate max-w-[180px]">
+                                    {ord.customer_profile?.full_name ||
+                                      t.admin.ordersManager.noProfileValue}
+                                  </div>
+                                  {ord.customer_profile?.phone && (
+                                    <div className="font-mono text-[11px] text-slate-400">
+                                      {ord.customer_profile.phone}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="text-slate-200 truncate max-w-[220px]">
+                                    {firstItemName}
+                                  </div>
+                                  <div className="font-mono text-[11px] text-slate-500 font-tabular">
+                                    {t.account.quantityLabel}: {totalQty}
+                                    {ord.items.length > 1
+                                      ? ` (+${ord.items.length - 1})`
+                                      : ''}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-end font-mono font-semibold text-white font-tabular whitespace-nowrap">
+                                  {formatCurrency(ord.total_amount, ord.currency)}
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <OrderStatusLabel status={ord.status} />
+                                </td>
+                                <td className="px-4 py-3 text-slate-400 whitespace-nowrap">
+                                  {formatOrderDate(ord.created_at)}
+                                </td>
+                                <td className="px-4 py-3 text-end whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedOrderId(ord.id)}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-[#151C30] px-3 text-xs font-semibold text-white transition-colors hover:border-indigo-500/50 hover:bg-[#1B243D]"
+                                  >
+                                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                                    <span>{t.admin.ordersManager.manageButton}</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
@@ -1051,6 +1279,16 @@ export function AdminPage() {
           readOnly={isReadOnly}
           onClose={() => setEditingCategory(null)}
           onSubmit={handleSaveCategory}
+        />
+      )}
+
+      {/* Order Inspection & Update Modal */}
+      {selectedOrder && (
+        <AdminOrderModal
+          order={selectedOrder}
+          readOnly={isReadOnly}
+          onClose={() => setSelectedOrderId(null)}
+          onSubmit={handleUpdateOrder}
         />
       )}
 

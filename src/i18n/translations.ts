@@ -20,6 +20,11 @@ export interface TranslationDictionary {
     openMenu: string;
     closeMenu: string;
     switchLanguage: string;
+    account: string;
+    myOrders: string;
+    signIn: string;
+    register: string;
+    signOut: string;
   };
   previewNotice: {
     label: string;
@@ -111,6 +116,21 @@ export interface TranslationDictionary {
     relatedTitle: string;
     howItWorksTitle: string;
     howItWorksSteps: string[];
+    customerNoteLabel: string;
+    customerNotePlaceholder: string;
+    placeOrderButton: string;
+    placingOrder: string;
+    signInToOrder: string;
+    registerToOrderPrompt: string;
+    orderConfirmedTitle: string;
+    orderConfirmedSubtitle: string;
+    orderNumberLabel: string;
+    serverTotalLabel: string;
+    orderStatusLabel: string;
+    contactTelegramWithOrder: string;
+    viewOrderHistory: string;
+    placeAnotherOrder: string;
+    directTelegramFallback: string;
   };
   contact: {
     pageTitle: string;
@@ -277,6 +297,118 @@ export interface TranslationDictionary {
       connected: string;
       failed: string;
     };
+    ordersManager: {
+      heading: string;
+      subtitle: string;
+      searchPlaceholder: string;
+      allStatuses: string;
+      colOrderNumber: string;
+      colCustomer: string;
+      colItems: string;
+      colTotal: string;
+      colStatus: string;
+      colDate: string;
+      colActions: string;
+      manageButton: string;
+      emptyTitle: string;
+      emptyDescription: string;
+      modalTitle: string;
+      customerSection: string;
+      customerName: string;
+      customerPhone: string;
+      customerId: string;
+      noProfileValue: string;
+      itemsSection: string;
+      customerNoteLabel: string;
+      noCustomerNote: string;
+      adminNoteLabel: string;
+      adminNotePlaceholder: string;
+      statusLabel: string;
+      saveChanges: string;
+      saving: string;
+      savedNotice: string;
+      subtotalLabel: string;
+      totalLabel: string;
+    };
+  };
+  orderStatuses: {
+    pending_confirmation: string;
+    awaiting_payment: string;
+    payment_submitted: string;
+    paid: string;
+    processing: string;
+    fulfilled: string;
+    cancelled: string;
+    rejected: string;
+  };
+  account: {
+    title: string;
+    subtitle: string;
+    navProfile: string;
+    navOrders: string;
+    loginTitle: string;
+    loginSubtitle: string;
+    registerTitle: string;
+    registerSubtitle: string;
+    resetTitle: string;
+    resetSubtitle: string;
+    newPasswordTitle: string;
+    newPasswordSubtitle: string;
+    emailLabel: string;
+    passwordLabel: string;
+    confirmPasswordLabel: string;
+    fullNameLabel: string;
+    phoneLabel: string;
+    phoneOptionalHint: string;
+    signInButton: string;
+    signingIn: string;
+    registerButton: string;
+    registering: string;
+    forgotPasswordLink: string;
+    sendResetButton: string;
+    sendingReset: string;
+    updatePasswordButton: string;
+    updatingPassword: string;
+    resetEmailSentTitle: string;
+    resetEmailSentBody: string;
+    passwordUpdatedNotice: string;
+    passwordMismatchError: string;
+    passwordLengthError: string;
+    noAccountPrompt: string;
+    createAccountLink: string;
+    haveAccountPrompt: string;
+    signInLink: string;
+    backToLogin: string;
+    emailConfirmTitle: string;
+    emailConfirmBody: string;
+    redirectNotice: string;
+    notConfiguredTitle: string;
+    notConfiguredBody: string;
+    profileHeading: string;
+    profileSubtitle: string;
+    accountEmailLabel: string;
+    accountEmailHint: string;
+    saveProfileButton: string;
+    savingProfile: string;
+    profileSavedNotice: string;
+    memberSinceLabel: string;
+    ordersHeading: string;
+    ordersSubtitle: string;
+    ordersEmptyTitle: string;
+    ordersEmptyBody: string;
+    browseProductsCta: string;
+    orderDateLabel: string;
+    orderTotalLabel: string;
+    orderItemsHeading: string;
+    viewDetails: string;
+    hideDetails: string;
+    quantityLabel: string;
+    unitPriceLabel: string;
+    lineTotalLabel: string;
+    yourNoteLabel: string;
+    contactSupportOrder: string;
+    manualProcessReminder: string;
+    loadingAccount: string;
   };
 }
 
@@ -296,6 +428,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
       switchLanguage: 'العربية',
+      account: 'My Account',
+      myOrders: 'My Orders',
+      signIn: 'Sign In',
+      register: 'Register',
+      signOut: 'Sign Out',
     },
     previewNotice: {
       label: 'Local Preview Catalog',
@@ -440,10 +577,27 @@ export const translations: Record<Language, TranslationDictionary> = {
       relatedTitle: 'Related Subscriptions',
       howItWorksTitle: 'Manual Order Process',
       howItWorksSteps: [
-        'Choose your duration and quantity above, then open the prepared Telegram draft.',
-        'Send the message manually to @BURAQFLOW to confirm live stock and payment instructions.',
-        'Receive your verified activation or credentials directly in the Telegram thread.',
+        'Choose your quantity above and submit your order request while signed into your customer account.',
+        'Your order is recorded with status Pending Confirmation and assigned an official order number.',
+        'Message @BURAQFLOW on Telegram with your order number to confirm availability, payment, and manual delivery.',
       ],
+      customerNoteLabel: 'Order Note (Optional)',
+      customerNotePlaceholder:
+        'Optional details such as preferred activation email, Telegram handle, or timing...',
+      placeOrderButton: 'Place Order',
+      placingOrder: 'Submitting order...',
+      signInToOrder: 'Sign In to Place Order',
+      registerToOrderPrompt: 'New to BuraqFlow? Create a customer account',
+      orderConfirmedTitle: 'Order Request Submitted',
+      orderConfirmedSubtitle:
+        'Your order has been created and is awaiting manual confirmation from our team. No payment has been charged automatically.',
+      orderNumberLabel: 'Order Number',
+      serverTotalLabel: 'Confirmed Total',
+      orderStatusLabel: 'Current Status',
+      contactTelegramWithOrder: 'Continue on Telegram (@BURAQFLOW)',
+      viewOrderHistory: 'View My Orders',
+      placeAnotherOrder: 'Order Another Quantity',
+      directTelegramFallback: 'Ask a question on Telegram',
     },
     contact: {
       pageTitle: 'Contact & Support',
@@ -637,6 +791,125 @@ export const translations: Record<Language, TranslationDictionary> = {
         connected: 'Connected to Supabase',
         failed: 'Connection failed',
       },
+      ordersManager: {
+        heading: 'Customer Orders',
+        subtitle:
+          'Review submitted customer orders, update fulfillment statuses manually, and record internal admin notes.',
+        searchPlaceholder: 'Search by order number or customer...',
+        allStatuses: 'All Statuses',
+        colOrderNumber: 'Order #',
+        colCustomer: 'Customer',
+        colItems: 'Items',
+        colTotal: 'Total',
+        colStatus: 'Status',
+        colDate: 'Created',
+        colActions: 'Actions',
+        manageButton: 'Inspect / Update',
+        emptyTitle: 'No matching orders found',
+        emptyDescription:
+          'Customer orders submitted through the storefront will appear here for manual confirmation and fulfillment.',
+        modalTitle: 'Manage Order',
+        customerSection: 'Customer Information',
+        customerName: 'Full Name',
+        customerPhone: 'Phone',
+        customerId: 'Customer User ID',
+        noProfileValue: 'Not provided',
+        itemsSection: 'Ordered Items (Price Snapshots)',
+        customerNoteLabel: 'Customer Note',
+        noCustomerNote: 'No customer note provided.',
+        adminNoteLabel: 'Internal Admin Note',
+        adminNotePlaceholder: 'Payment verification reference, delivery notes, or internal remarks...',
+        statusLabel: 'Order Status',
+        saveChanges: 'Save Order Update',
+        saving: 'Saving...',
+        savedNotice: 'Order status and admin note updated.',
+        subtotalLabel: 'Subtotal',
+        totalLabel: 'Order Total',
+      },
+    },
+    orderStatuses: {
+      pending_confirmation: 'Pending Confirmation',
+      awaiting_payment: 'Awaiting Payment',
+      payment_submitted: 'Payment Submitted',
+      paid: 'Paid',
+      processing: 'Processing',
+      fulfilled: 'Fulfilled',
+      cancelled: 'Cancelled',
+      rejected: 'Rejected',
+    },
+    account: {
+      title: 'Customer Account',
+      subtitle: 'Manage your profile details and track your manual orders.',
+      navProfile: 'Profile',
+      navOrders: 'Order History',
+      loginTitle: 'Customer Sign In',
+      loginSubtitle: 'Sign in to place orders and track your BuraqFlow order history.',
+      registerTitle: 'Create Customer Account',
+      registerSubtitle: 'Register to submit orders and follow their confirmation status.',
+      resetTitle: 'Reset Password',
+      resetSubtitle: 'Enter your account email to receive a password reset link.',
+      newPasswordTitle: 'Set New Password',
+      newPasswordSubtitle: 'Enter a new password for your BuraqFlow customer account.',
+      emailLabel: 'Email Address',
+      passwordLabel: 'Password',
+      confirmPasswordLabel: 'Confirm Password',
+      fullNameLabel: 'Full Name',
+      phoneLabel: 'Phone Number',
+      phoneOptionalHint: 'Optional',
+      signInButton: 'Sign In',
+      signingIn: 'Signing in...',
+      registerButton: 'Create Account',
+      registering: 'Creating account...',
+      forgotPasswordLink: 'Forgot password?',
+      sendResetButton: 'Send Reset Link',
+      sendingReset: 'Sending reset link...',
+      updatePasswordButton: 'Update Password',
+      updatingPassword: 'Updating password...',
+      resetEmailSentTitle: 'Password Reset Email Sent',
+      resetEmailSentBody:
+        'If an account exists for that email address, a password reset link has been sent. Open the link to set a new password.',
+      passwordUpdatedNotice: 'Your password has been updated. You can continue to your account.',
+      passwordMismatchError: 'Passwords do not match.',
+      passwordLengthError: 'Password must be at least 6 characters long.',
+      noAccountPrompt: "Don't have a customer account?",
+      createAccountLink: 'Create one',
+      haveAccountPrompt: 'Already have an account?',
+      signInLink: 'Sign in',
+      backToLogin: 'Back to Sign In',
+      emailConfirmTitle: 'Verify Your Email Address',
+      emailConfirmBody:
+        'Your account has been created. Please check your inbox and click the confirmation link before signing in.',
+      redirectNotice: 'Sign in or register to continue ordering your selected product.',
+      notConfiguredTitle: 'Supabase Connection Required',
+      notConfiguredBody:
+        'Customer authentication requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to be configured.',
+      profileHeading: 'Profile Details',
+      profileSubtitle: 'Update your contact information used for order communication.',
+      accountEmailLabel: 'Account Email',
+      accountEmailHint: 'Managed via Supabase Authentication',
+      saveProfileButton: 'Save Profile',
+      savingProfile: 'Saving...',
+      profileSavedNotice: 'Profile changes saved.',
+      memberSinceLabel: 'Member Since',
+      ordersHeading: 'Order History',
+      ordersSubtitle: 'Track every order submitted from your account and check its current status.',
+      ordersEmptyTitle: 'No orders yet',
+      ordersEmptyBody:
+        'Once you submit an order from the catalog, your order number, items, and status updates will appear here.',
+      browseProductsCta: 'Browse Catalog',
+      orderDateLabel: 'Placed On',
+      orderTotalLabel: 'Total',
+      orderItemsHeading: 'Ordered Items',
+      viewDetails: 'View Details',
+      hideDetails: 'Hide Details',
+      quantityLabel: 'Qty',
+      unitPriceLabel: 'Unit Price',
+      lineTotalLabel: 'Line Total',
+      yourNoteLabel: 'Your Note',
+      contactSupportOrder: 'Message @BURAQFLOW About This Order',
+      manualProcessReminder:
+        'All orders are confirmed, paid, and delivered manually through @BURAQFLOW on Telegram.',
+      loadingAccount: 'Loading your account...',
     },
   },
   ar: {
@@ -654,6 +927,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       openMenu: 'فتح القائمة',
       closeMenu: 'إغلاق القائمة',
       switchLanguage: 'English',
+      account: 'حسابي',
+      myOrders: 'طلباتي',
+      signIn: 'تسجيل الدخول',
+      register: 'إنشاء حساب',
+      signOut: 'تسجيل الخروج',
     },
     previewNotice: {
       label: 'بيانات معاينة محلية',
@@ -798,10 +1076,27 @@ export const translations: Record<Language, TranslationDictionary> = {
       relatedTitle: 'منتجات ذات صلة',
       howItWorksTitle: 'خطوات الطلب اليدوي',
       howItWorksSteps: [
-        'حدد مدة الاشتراك والكمية المناسبة أعلاه ثم افتح مسودة رسالة تيليجرام.',
-        'أرسل الرسالة يدوياً إلى @BURAQFLOW لتأكيد التوفر الفعلي وتعليمات الدفع.',
-        'استلم التفعيل أو بيانات الاشتراك مباشرة داخل نفس المحادثة على تيليجرام.',
+        'حدد الكمية المطلوبة أعلاه وأرسل طلبك بعد تسجيل الدخول إلى حساب العميل.',
+        'يُحفظ طلبك بحالة «بانتظار التأكيد» مع رقم طلب رسمي وحساب السعر من الخادم.',
+        'تواصل معنا عبر تيليجرام @BURAQFLOW مع رقم الطلب لتأكيد التوفر والدفع والتسليم اليدوي.',
       ],
+      customerNoteLabel: 'ملاحظة على الطلب (اختياري)',
+      customerNotePlaceholder:
+        'تفاصيل اختيارية مثل البريد المطلوب للتفعيل أو معرّف تيليجرام أو أي ملاحظة...',
+      placeOrderButton: 'تأكيد الطلب',
+      placingOrder: 'جارٍ إرسال الطلب...',
+      signInToOrder: 'سجّل الدخول لإتمام الطلب',
+      registerToOrderPrompt: 'جديد في BuraqFlow؟ أنشئ حساب عميل الآن',
+      orderConfirmedTitle: 'تم استلام طلبك بنجاح',
+      orderConfirmedSubtitle:
+        'تم إنشاء طلبك وهو الآن بانتظار التأكيد اليدوي من فريقنا. لا يتم تحصيل أي مبلغ تلقائياً عبر الموقع.',
+      orderNumberLabel: 'رقم الطلب',
+      serverTotalLabel: 'الإجمالي المؤكد',
+      orderStatusLabel: 'الحالة الحالية',
+      contactTelegramWithOrder: 'المتابعة عبر تيليجرام (@BURAQFLOW)',
+      viewOrderHistory: 'عرض سجل طلباتي',
+      placeAnotherOrder: 'إنشاء طلب إضافي',
+      directTelegramFallback: 'استفسر عبر تيليجرام',
     },
     contact: {
       pageTitle: 'التواصل والدعم الفني',
@@ -995,6 +1290,125 @@ export const translations: Record<Language, TranslationDictionary> = {
         connected: 'متصل بقاعدة بيانات Supabase',
         failed: 'تعذر الاتصال',
       },
+      ordersManager: {
+        heading: 'طلبات العملاء',
+        subtitle:
+          'استعرض جميع طلبات العملاء، وحدّث حالات التنفيذ يدوياً، وأضف ملاحظات الإدارة الداخلية.',
+        searchPlaceholder: 'ابحث برقم الطلب أو اسم العميل...',
+        allStatuses: 'جميع الحالات',
+        colOrderNumber: 'رقم الطلب',
+        colCustomer: 'العميل',
+        colItems: 'المنتجات',
+        colTotal: 'الإجمالي',
+        colStatus: 'الحالة',
+        colDate: 'التاريخ',
+        colActions: 'إجراءات',
+        manageButton: 'عرض / تحديث',
+        emptyTitle: 'لا توجد طلبات مطابقة',
+        emptyDescription:
+          'ستظهر طلبات العملاء المُرسلة من المتجر هنا للمراجعة والتأكيد والتنفيذ اليدوي.',
+        modalTitle: 'إدارة الطلب',
+        customerSection: 'بيانات العميل',
+        customerName: 'الاسم الكامل',
+        customerPhone: 'رقم الهاتف',
+        customerId: 'معرّف المستخدم',
+        noProfileValue: 'غير محدد',
+        itemsSection: 'المنتجات المطلوبة (لقطات الأسعار)',
+        customerNoteLabel: 'ملاحظة العميل',
+        noCustomerNote: 'لا توجد ملاحظة من العميل.',
+        adminNoteLabel: 'ملاحظة الإدارة الداخلية',
+        adminNotePlaceholder: 'مرجع تأكيد الدفع أو ملاحظات التسليم أو تعليقات داخلية...',
+        statusLabel: 'حالة الطلب',
+        saveChanges: 'حفظ تحديث الطلب',
+        saving: 'جارٍ الحفظ...',
+        savedNotice: 'تم تحديث حالة الطلب وملاحظة الإدارة.',
+        subtotalLabel: 'المجموع الفرعي',
+        totalLabel: 'إجمالي الطلب',
+      },
+    },
+    orderStatuses: {
+      pending_confirmation: 'بانتظار التأكيد',
+      awaiting_payment: 'بانتظار الدفع',
+      payment_submitted: 'تم إرسال إثبات الدفع',
+      paid: 'مدفوع',
+      processing: 'قيد التنفيذ',
+      fulfilled: 'مكتمل التسليم',
+      cancelled: 'ملغي',
+      rejected: 'مرفوض',
+    },
+    account: {
+      title: 'حساب العميل',
+      subtitle: 'أدر بيانات ملفك الشخصي وتابع حالة طلباتك اليدوية.',
+      navProfile: 'الملف الشخصي',
+      navOrders: 'سجل الطلبات',
+      loginTitle: 'تسجيل دخول العميل',
+      loginSubtitle: 'سجّل الدخول لتقديم الطلبات ومتابعة سجل طلباتك في BuraqFlow.',
+      registerTitle: 'إنشاء حساب عميل',
+      registerSubtitle: 'أنشئ حساباً لتقديم الطلبات ومتابعة تأكيدها وتسليمها.',
+      resetTitle: 'إعادة تعيين كلمة المرور',
+      resetSubtitle: 'أدخل بريدك الإلكتروني لاستلام رابط إعادة تعيين كلمة المرور.',
+      newPasswordTitle: 'تعيين كلمة مرور جديدة',
+      newPasswordSubtitle: 'أدخل كلمة مرور جديدة لحساب العميل الخاص بك في BuraqFlow.',
+      emailLabel: 'البريد الإلكتروني',
+      passwordLabel: 'كلمة المرور',
+      confirmPasswordLabel: 'تأكيد كلمة المرور',
+      fullNameLabel: 'الاسم الكامل',
+      phoneLabel: 'رقم الهاتف',
+      phoneOptionalHint: 'اختياري',
+      signInButton: 'تسجيل الدخول',
+      signingIn: 'جارٍ تسجيل الدخول...',
+      registerButton: 'إنشاء الحساب',
+      registering: 'جارٍ إنشاء الحساب...',
+      forgotPasswordLink: 'نسيت كلمة المرور؟',
+      sendResetButton: 'إرسال رابط إعادة التعيين',
+      sendingReset: 'جارٍ إرسال الرابط...',
+      updatePasswordButton: 'تحديث كلمة المرور',
+      updatingPassword: 'جارٍ تحديث كلمة المرور...',
+      resetEmailSentTitle: 'تم إرسال رابط إعادة التعيين',
+      resetEmailSentBody:
+        'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور. افتح الرابط لتعيين كلمة مرور جديدة.',
+      passwordUpdatedNotice: 'تم تحديث كلمة المرور بنجاح. يمكنك المتابعة إلى حسابك.',
+      passwordMismatchError: 'كلمتا المرور غير متطابقتين.',
+      passwordLengthError: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
+      noAccountPrompt: 'ليس لديك حساب عميل بعد؟',
+      createAccountLink: 'أنشئ حساباً الآن',
+      haveAccountPrompt: 'لديك حساب بالفعل؟',
+      signInLink: 'سجّل الدخول',
+      backToLogin: 'العودة لتسجيل الدخول',
+      emailConfirmTitle: 'تأكيد بريدك الإلكتروني',
+      emailConfirmBody:
+        'تم إنشاء حسابك بنجاح. يرجى فتح بريدك الإلكتروني والضغط على رابط التأكيد قبل تسجيل الدخول.',
+      redirectNotice: 'سجّل الدخول أو أنشئ حساباً لمتابعة طلب المنتج الذي اخترته.',
+      notConfiguredTitle: 'يلزم ربط Supabase',
+      notConfiguredBody:
+        'تتطلب مصادقة العملاء تهيئة متغيرات VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY.',
+      profileHeading: 'البيانات الشخصية',
+      profileSubtitle: 'حدّث بيانات التواصل الخاصة بك لمتابعة الطلبات.',
+      accountEmailLabel: 'البريد الإلكتروني للحساب',
+      accountEmailHint: 'مُدار عبر Supabase Authentication',
+      saveProfileButton: 'حفظ التعديلات',
+      savingProfile: 'جارٍ الحفظ...',
+      profileSavedNotice: 'تم حفظ بيانات الملف الشخصي بنجاح.',
+      memberSinceLabel: 'عضو منذ',
+      ordersHeading: 'سجل الطلبات',
+      ordersSubtitle: 'تابع جميع الطلبات المُرسلة من حسابك وحالتها الحالية.',
+      ordersEmptyTitle: 'لا توجد طلبات حتى الآن',
+      ordersEmptyBody:
+        'بمجرد تقديم طلب من الكتالوج، ستظهر هنا أرقام طلباتك والمنتجات وحالة التنفيذ.',
+      browseProductsCta: 'تصفح المنتجات',
+      orderDateLabel: 'تاريخ الطلب',
+      orderTotalLabel: 'الإجمالي',
+      orderItemsHeading: 'المنتجات المطلوبة',
+      viewDetails: 'عرض التفاصيل',
+      hideDetails: 'إخفاء التفاصيل',
+      quantityLabel: 'الكمية',
+      unitPriceLabel: 'سعر الوحدة',
+      lineTotalLabel: 'المجموع',
+      yourNoteLabel: 'ملاحظتك',
+      contactSupportOrder: 'تواصل مع @BURAQFLOW بخصوص هذا الطلب',
+      manualProcessReminder:
+        'جميع الطلبات تُؤكد وتُدفع وتُسلّم يدوياً عبر حساب تيليجرام الرسمي @BURAQFLOW.',
+      loadingAccount: 'جارٍ تحميل حسابك...',
     },
   },
 };

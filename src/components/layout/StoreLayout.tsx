@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Globe, Menu, Send, X } from 'lucide-react';
+import { Globe, Menu, Send, User, X } from 'lucide-react';
 import { STORE_CONFIG } from '../../config/store';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { getCategories } from '../../services/catalogService';
@@ -13,6 +14,7 @@ interface StoreLayoutProps {
 }
 
 export function StoreLayout({ children }: StoreLayoutProps) {
+  const { user } = useAuth();
   const { lang, toggleLang, t } = useLanguage();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -103,8 +105,8 @@ export function StoreLayout({ children }: StoreLayoutProps) {
             ))}
           </nav>
 
-          {/* Zone 3: Language Switcher & Primary Action */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Language Switcher, Account Entry & Primary Action */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleLang}
@@ -114,6 +116,14 @@ export function StoreLayout({ children }: StoreLayoutProps) {
               <Globe className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
               <span>{t.nav.switchLanguage}</span>
             </button>
+
+            <Link
+              to={user ? '/account' : '/account/login'}
+              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 transition-colors hover:border-indigo-500/50 hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <User className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+              <span>{user ? t.nav.account : t.nav.signIn}</span>
+            </Link>
 
             <a
               href={telegramHref}
@@ -161,6 +171,62 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                   {item.label}
                 </NavLink>
               ))}
+              {user ? (
+                <>
+                  <NavLink
+                    to="/account"
+                    end
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-indigo-600/15 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`
+                    }
+                  >
+                    {t.nav.account}
+                  </NavLink>
+                  <NavLink
+                    to="/account/orders"
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-indigo-600/15 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`
+                    }
+                  >
+                    {t.nav.myOrders}
+                  </NavLink>
+                </>
+              ) : (
+                <>
+                  <NavLink
+                    to="/account/login"
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-indigo-600/15 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`
+                    }
+                  >
+                    {t.nav.signIn}
+                  </NavLink>
+                  <NavLink
+                    to="/account/register"
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-indigo-600/15 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`
+                    }
+                  >
+                    {t.nav.register}
+                  </NavLink>
+                </>
+              )}
               <a
                 href={telegramHref}
                 target="_blank"
@@ -225,6 +291,22 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                 <li>
                   <Link to="/contact" className="transition-colors hover:text-white">
                     {t.nav.contact}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={user ? '/account' : '/account/login'}
+                    className="transition-colors hover:text-white"
+                  >
+                    {user ? t.nav.account : t.nav.signIn}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={user ? '/account/orders' : '/account/register'}
+                    className="transition-colors hover:text-white"
+                  >
+                    {user ? t.nav.myOrders : t.nav.register}
                   </Link>
                 </li>
                 <li>

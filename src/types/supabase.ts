@@ -3,8 +3,20 @@
  * - public.admin_users
  * - public.categories
  * - public.products
+ * - public.customer_profiles
+ * - public.orders
+ * - public.order_items
+ * - RPC: public.create_customer_order(p_items jsonb, p_customer_note text)
  * - storage bucket: product-images
  */
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export interface Database {
   public: {
     Tables: {
@@ -112,9 +124,113 @@ export interface Database {
           }
         ];
       };
+      customer_profiles: {
+        Row: {
+          user_id: string;
+          full_name: string | null;
+          phone: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          full_name?: string | null;
+          phone?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          full_name?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          id: string;
+          order_number: string;
+          customer_user_id: string;
+          status: string;
+          currency: string;
+          subtotal: number;
+          total_amount: number;
+          customer_note: string | null;
+          admin_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_number: string;
+          customer_user_id: string;
+          status?: string;
+          currency?: string;
+          subtotal?: number;
+          total_amount?: number;
+          customer_note?: string | null;
+          admin_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: string;
+          admin_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          product_id: string | null;
+          product_name_ar_snapshot: string;
+          product_name_en_snapshot: string;
+          image_path_snapshot: string | null;
+          unit_price: number;
+          currency: string;
+          quantity: number;
+          line_total: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id?: string | null;
+          product_name_ar_snapshot: string;
+          product_name_en_snapshot: string;
+          image_path_snapshot?: string | null;
+          unit_price: number;
+          currency: string;
+          quantity: number;
+          line_total: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_items_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      create_customer_order: {
+        Args: {
+          p_items: Json;
+          p_customer_note?: string | null;
+        };
+        Returns: Json;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

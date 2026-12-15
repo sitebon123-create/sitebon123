@@ -4,6 +4,23 @@ export type DataSource = 'supabase' | 'preview';
 
 export type StockStatus = 'in_stock' | 'limited' | 'out_of_stock';
 
+export const ORDER_STATUSES = [
+  'pending_confirmation',
+  'awaiting_payment',
+  'payment_submitted',
+  'paid',
+  'processing',
+  'fulfilled',
+  'cancelled',
+  'rejected',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export function isValidOrderStatus(value: string): value is OrderStatus {
+  return (ORDER_STATUSES as readonly string[]).includes(value);
+}
+
 export interface AdminUserRecord {
   user_id: string;
 }
@@ -37,6 +54,58 @@ export interface Product {
   created_at: string;
   updated_at: string;
   category?: Pick<Category, 'id' | 'slug' | 'name_en' | 'name_ar'>;
+}
+
+export interface CustomerProfile {
+  user_id: string;
+  full_name: string | null;
+  phone: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name_ar_snapshot: string;
+  product_name_en_snapshot: string;
+  image_path_snapshot: string | null;
+  image_url: string;
+  unit_price: number;
+  currency: string;
+  quantity: number;
+  line_total: number;
+  created_at: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  order_number: string;
+  customer_user_id: string;
+  status: OrderStatus;
+  currency: string;
+  subtotal: number;
+  total_amount: number;
+  customer_note: string | null;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+  items: OrderItem[];
+  customer_profile?: CustomerProfile | null;
+}
+
+export interface CreateOrderRpcItem {
+  product_id: string;
+  quantity: number;
+}
+
+export interface CreateOrderRpcResult {
+  orderId: string;
+  orderNumber: string;
+  totalAmount: number;
+  currency: string;
+  status: OrderStatus;
 }
 
 export type ProductSortOption = 'order' | 'price_asc' | 'price_desc' | 'latest';
@@ -86,6 +155,11 @@ export interface CategoryUpdateInput {
   slug: string;
   is_active: boolean;
   sort_order: number;
+}
+
+export interface AdminOrderUpdateInput {
+  status: OrderStatus;
+  admin_note: string | null;
 }
 
 export function deriveStockStatus(stockQuantity: number): StockStatus {

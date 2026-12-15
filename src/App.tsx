@@ -2,10 +2,16 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { CustomerProtectedRoute } from './components/account/CustomerProtectedRoute';
 import { StoreLayout } from './components/layout/StoreLayout';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminPage } from './pages/AdminPage';
 import { ContactPage } from './pages/ContactPage';
+import { CustomerAccountPage } from './pages/CustomerAccountPage';
+import { CustomerLoginPage } from './pages/CustomerLoginPage';
+import { CustomerOrdersPage } from './pages/CustomerOrdersPage';
+import { CustomerRegisterPage } from './pages/CustomerRegisterPage';
+import { CustomerResetPasswordPage } from './pages/CustomerResetPasswordPage';
 import { HomePage } from './pages/HomePage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -57,6 +63,54 @@ export default function App() {
                 </StoreLayout>
               }
             />
+
+            {/* Customer Authentication & Account Routes */}
+            <Route
+              path="/account/login"
+              element={
+                <StoreLayout>
+                  <CustomerLoginPage />
+                </StoreLayout>
+              }
+            />
+            <Route
+              path="/account/register"
+              element={
+                <StoreLayout>
+                  <CustomerRegisterPage />
+                </StoreLayout>
+              }
+            />
+            <Route
+              path="/account/reset-password"
+              element={
+                <StoreLayout>
+                  <CustomerResetPasswordPage />
+                </StoreLayout>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <StoreLayout>
+                  <CustomerProtectedRoute>
+                    <CustomerAccountPage />
+                  </CustomerProtectedRoute>
+                </StoreLayout>
+              }
+            />
+            <Route
+              path="/account/orders"
+              element={
+                <StoreLayout>
+                  <CustomerProtectedRoute>
+                    <CustomerOrdersPage />
+                  </CustomerProtectedRoute>
+                </StoreLayout>
+              }
+            />
+
+            {/* Separate Admin Authentication & Protected Dashboard */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

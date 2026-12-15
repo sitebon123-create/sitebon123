@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Send } from 'lucide-react';
+import { ArrowUpRight, ShoppingBag } from 'lucide-react';
 import { formatCurrency } from '../../config/store';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { buildTelegramOrderUrl } from '../../lib/telegram';
 import { deriveStockStatus, type Product } from '../../types/database';
 import { ProductImage } from '../common/ProductImage';
 
@@ -11,6 +11,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { user } = useAuth();
   const { lang, t } = useLanguage();
 
   const name = lang === 'ar' ? product.name_ar : product.name_en;
@@ -31,8 +32,6 @@ export function ProductCard({ product }: ProductCardProps) {
       ? lang === 'ar'
         ? `${t.catalog.stockLimited} (${product.stock_quantity})`
         : `${product.stock_quantity} left`
-      : lang === 'ar'
-      ? `${t.catalog.stockInStock} (${product.stock_quantity})`
       : `${t.catalog.stockInStock} (${product.stock_quantity})`;
 
   const stockColorClass =
@@ -42,19 +41,15 @@ export function ProductCard({ product }: ProductCardProps) {
       ? 'text-amber-400'
       : 'text-rose-400';
 
-  const telegramOrderUrl = buildTelegramOrderUrl({
-    productName: name,
-    productId: product.id,
-    unitPrice: product.price,
-    currency: product.currency,
-    quantity: 1,
-    language: lang,
-  });
+  const productHref = `/products/${encodeURIComponent(product.id)}`;
+  const orderActionHref = user
+    ? productHref
+    : `/account/login?redirect=${encodeURIComponent(productHref)}`;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#101524] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-indigo-500/40">
       <Link
-        to={`/products/${encodeURIComponent(product.id)}`}
+        to={productHref}
         className="block focus-visible:outline-2 focus-visible:outline-indigo-400"
       >
         <ProductImage src={product.image_url} alt={name} aspectClass="aspect-[4/3]" />
@@ -66,14 +61,16 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center gap-1.5 truncate">
             {categoryName && <span className="truncate">{categoryName}</span>}
           </div>
-          <span className={`shrink-0 font-mono text-[11px] font-medium font-tabular ${stockColorClass}`}>
+          <span
+            className={`shrink-0 font-mono text-[11px] font-medium font-tabular ${stockColorClass}`}
+          >
             {stockLabel}
           </span>
         </div>
 
         {/* Product Title */}
         <h3 className="mt-2.5 text-base font-semibold leading-snug text-white transition-colors group-hover:text-indigo-300">
-          <Link to={`/products/${encodeURIComponent(product.id)}`} className="line-clamp-2">
+          <Link to={productHref} className="line-clamp-2">
             {name}
           </Link>
         </h3>
@@ -99,7 +96,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {/* Card Actions */}
           <div className="mt-4 flex items-center gap-2.5">
             <Link
-              to={`/products/${encodeURIComponent(product.id)}`}
+              to={productHref}
               className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#151C30] px-3 text-xs font-semibold text-slate-100 whitespace-nowrap transition-colors hover:border-slate-600 hover:bg-[#1B243D]"
             >
               <span>{t.catalog.viewDetails}</span>
@@ -111,15 +108,13 @@ export function ProductCard({ product }: ProductCardProps) {
                 {t.catalog.stockOutOfStock}
               </span>
             ) : (
-              <a
-                href={telegramOrderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to={orderActionHref}
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-xs font-semibold text-white whitespace-nowrap transition-all hover:from-indigo-500 hover:to-violet-500"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.catalog.orderNow}</span>
-              </a>
+              </Link>
             )}
           </div>
         </div>

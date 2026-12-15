@@ -1,35 +1,57 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
+  CheckCircle2,
   Copy,
   Minus,
+  Package,
   Plus,
   Send,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
 import { formatCurrency } from '../config/store';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { buildTelegramOrderMessage, buildTelegramOrderUrl } from '../lib/telegram';
 import {
   getProductById,
   getProductsByCategory,
 } from '../services/catalogService';
-import { deriveStockStatus, type Product } from '../types/database';
+import { createCustomerOrder } from '../services/customerService';
+import {
+  deriveStockStatus,
+  type CreateOrderRpcResult,
+  type Product,
+} from '../types/database';
+import { OrderStatusLabel } from '../components/common/OrderStatusLabel';
 import { ProductImage } from '../components/common/ProductImage';
 import { ProductCard } from '../components/store/ProductCard';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const { lang, isRtl, t } = useLanguage();
+
+  const initialQtyParam = Number(searchParams.get('qty') ?? '1');
+  const parsedInitialQty =
+    Number.isInteger(initialQtyParam) && initialQtyParam >= 1 ? initialQtyParam : 1;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(parsedInitialQty);
+  const [customerNote, setCustomerNote] = useState('');
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<CreateOrderRpcResult | null>(null);
+
   const [showMessagePreview, setShowMessagePreview] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -37,7 +59,10 @@ export function ProductDetailPage() {
     let mounted = true;
     setLoading(true);
     setError(null);
-    setQuantity(1);
+    setQuantity(parsedInitialQty);
+    setCustomerNote('');
+    setOrderError(null);
+    setConfirmedOrder(null);
     setShowMessagePreview(false);
 
     if (!id) {
@@ -78,7 +103,7 @@ export function ProductDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [id, t.catalog.errorTitle]);
+  }, [id, parsedInitialQty, t.catalog.errorTitle]);
 
   if (loading) {
     return (
@@ -131,11 +156,7 @@ export function ProductDetailPage() {
     stockStatus === 'out_of_stock'
       ? t.catalog.stockOutOfStock
       : stockStatus === 'limited'
-      ? lang === 'ar'
-        ? `${t.catalog.stockLimited} (${product.stock_quantity})`
-        : `${t.catalog.stockLimited} (${product.stock_quantity})`
-      : lang === 'ar'
-      ? `${t.catalog.stockInStock} (${product.stock_quantity})`
+      ? `${t.catalog.stockLimited} (${product.stock_quantity})`
       : `${t.catalog.stockInStock} (${product.stock_quantity})`;
 
   const stockColorClass =
@@ -146,19 +167,52 @@ export function ProductDetailPage() {
       : 'text-rose-400';
 
   const safeQuantity = Math.min(quantity, maxOrderQty);
-  const totalPrice = product.price * safeQuantity;
+  const displayedEstimateTotal = product.price * safeQuantity;
+
+  const returnToProductPath = `/products/${encodeURIComponent(product.id)}?qty=${safeQuantity}`;
+  const loginRedirectUrl = `/account/login?redirect=${encodeURIComponent(returnToProductPath)}`;
+  const registerRedirectUrl = `/account/register?redirect=${encodeURIComponent(returnToProductPath)}`;
 
   const orderPayload = {
     productName,
     productId: product.id,
     unitPrice: product.price,
-    currency: product.currency,
+    currency: confirmedOrder?.currency || product.currency,
     quantity: safeQuantity,
     language: lang,
+    orderNumber: confirmedOrder?.orderNumber,
+    serverTotalAmount: confirmedOrder?.totalAmount,
   };
 
   const telegramOrderUrl = buildTelegramOrderUrl(orderPayload);
   const telegramMessagePreview = buildTelegramOrderMessage(orderPayload);
+
+  async function handleOrderAction() {
+    if (!product || isOutOfStock || submittingOrder) return;
+
+    if (!user) {
+      navigate(loginRedirectUrl);
+      return;
+    }
+
+    setSubmittingOrder(true);
+    setOrderError(null);
+
+    // Exclusively call secure RPC passing ONLY product_id and quantity
+    const res = await createCustomerOrder(
+      [{ product_id: product.id, quantity: safeQuantity }],
+      customerNote
+    );
+
+    setSubmittingOrder(false);
+
+    if (res.error || !res.data) {
+      setOrderError(res.error || 'Unable to submit order. Please try again.');
+      return;
+    }
+
+    setConfirmedOrder(res.data);
+  }
 
   async function handleCopyMessage() {
     try {
@@ -260,58 +314,57 @@ export function ProductDetailPage() {
               </span>
             </div>
 
-            {/* Quantity Stepper + Displayed Total */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-slate-300">
-                  {t.productDetail.quantity}
-                </span>
-                <div className="inline-flex items-center rounded-lg border border-slate-800 bg-[#0B0F1A]">
-                  <button
-                    type="button"
-                    disabled={isOutOfStock || safeQuantity <= 1}
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    aria-label="Decrease quantity"
-                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
-                  >
-                    <Minus className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span className="w-10 text-center font-mono text-sm font-semibold text-white font-tabular">
-                    {safeQuantity}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isOutOfStock || safeQuantity >= maxOrderQty}
-                    onClick={() => setQuantity((q) => Math.min(maxOrderQty, q + 1))}
-                    aria-label="Increase quantity"
-                    className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                  </button>
+            {confirmedOrder ? (
+              /* Confirmed Order State (Returned from secure RPC) */
+              <div className="space-y-5">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5 space-y-4">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2
+                      className="h-5 w-5 shrink-0 text-emerald-400 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-1">
+                      <h2 className="text-base font-bold text-white">
+                        {t.productDetail.orderConfirmedTitle}
+                      </h2>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        {t.productDetail.orderConfirmedSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 border-t border-emerald-500/20 pt-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-[11px] text-slate-400">
+                        {t.productDetail.orderNumberLabel}
+                      </p>
+                      <p className="mt-0.5 font-mono text-sm font-bold text-white">
+                        {confirmedOrder.orderNumber}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">
+                        {t.productDetail.serverTotalLabel}
+                      </p>
+                      <p className="mt-0.5 font-mono text-sm font-bold text-white font-tabular">
+                        {formatCurrency(
+                          confirmedOrder.totalAmount,
+                          confirmedOrder.currency
+                        )}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <p className="text-[11px] text-slate-400">
+                        {t.productDetail.orderStatusLabel}
+                      </p>
+                      <div className="mt-1">
+                        <OrderStatusLabel status={confirmedOrder.status} />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="text-end">
-                <span className="block text-xs text-slate-400">
-                  {t.productDetail.totalPrice}
-                </span>
-                <span className="mt-1 block font-mono text-xl font-bold text-white font-tabular">
-                  {formatCurrency(totalPrice, product.currency)}
-                </span>
-              </div>
-            </div>
-
-            {/* Primary Telegram Order CTA */}
-            <div className="space-y-3 pt-1">
-              {isOutOfStock ? (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-sm font-semibold text-slate-500 cursor-not-allowed"
-                >
-                  {t.productDetail.outOfStockButton}
-                </button>
-              ) : (
+                {/* Primary Telegram Handoff with Confirmed Order Number */}
                 <a
                   href={telegramOrderUrl}
                   target="_blank"
@@ -319,16 +372,151 @@ export function ProductDetailPage() {
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>{t.productDetail.orderViaTelegram}</span>
+                  <span>{t.productDetail.contactTelegramWithOrder}</span>
                 </a>
-              )}
 
-              <p className="text-xs leading-relaxed text-slate-400">
-                {t.productDetail.manualOrderNotice}
-              </p>
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Link
+                    to="/account/orders"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 transition-colors hover:text-indigo-300"
+                  >
+                    <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.productDetail.viewOrderHistory}</span>
+                  </Link>
 
-            {/* Collapsible Prepared Message Preview & Copy */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmedOrder(null);
+                      setCustomerNote('');
+                      setOrderError(null);
+                    }}
+                    className="text-xs font-medium text-slate-400 transition-colors hover:text-white"
+                  >
+                    {t.productDetail.placeAnotherOrder}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Order Configuration Form */
+              <>
+                {/* Quantity Stepper + Displayed Total */}
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold text-slate-300">
+                      {t.productDetail.quantity}
+                    </span>
+                    <div className="inline-flex items-center rounded-lg border border-slate-800 bg-[#0B0F1A]">
+                      <button
+                        type="button"
+                        disabled={isOutOfStock || safeQuantity <= 1 || submittingOrder}
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        aria-label="Decrease quantity"
+                        className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="w-10 text-center font-mono text-sm font-semibold text-white font-tabular">
+                        {safeQuantity}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={
+                          isOutOfStock || safeQuantity >= maxOrderQty || submittingOrder
+                        }
+                        onClick={() => setQuantity((q) => Math.min(maxOrderQty, q + 1))}
+                        aria-label="Increase quantity"
+                        className="inline-flex h-10 w-10 items-center justify-center text-slate-300 transition-colors hover:text-white disabled:opacity-40"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="text-end">
+                    <span className="block text-xs text-slate-400">
+                      {t.productDetail.totalPrice}
+                    </span>
+                    <span className="mt-1 block font-mono text-xl font-bold text-white font-tabular">
+                      {formatCurrency(displayedEstimateTotal, product.currency)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Optional Customer Note (only shown when authenticated & in stock) */}
+                {!isOutOfStock && user && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="order-customer-note"
+                      className="block text-xs font-semibold text-slate-300"
+                    >
+                      {t.productDetail.customerNoteLabel}
+                    </label>
+                    <textarea
+                      id="order-customer-note"
+                      rows={2}
+                      maxLength={500}
+                      value={customerNote}
+                      onChange={(e) => setCustomerNote(e.target.value)}
+                      placeholder={t.productDetail.customerNotePlaceholder}
+                      className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {orderError && (
+                  <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+                    {orderError}
+                  </div>
+                )}
+
+                {/* Primary Order CTA */}
+                <div className="space-y-3 pt-1">
+                  {isOutOfStock ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-sm font-semibold text-slate-500 cursor-not-allowed"
+                    >
+                      {t.productDetail.outOfStockButton}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={submittingOrder || authLoading}
+                      onClick={handleOrderAction}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 disabled:opacity-60"
+                    >
+                      <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {submittingOrder
+                          ? t.productDetail.placingOrder
+                          : user
+                          ? t.productDetail.placeOrderButton
+                          : t.productDetail.signInToOrder}
+                      </span>
+                    </button>
+                  )}
+
+                  {!isOutOfStock && !user && !authLoading && (
+                    <div className="text-center">
+                      <Link
+                        to={registerRedirectUrl}
+                        className="text-xs font-medium text-indigo-400 transition-colors hover:text-indigo-300"
+                      >
+                        {t.productDetail.registerToOrderPrompt}
+                      </Link>
+                    </div>
+                  )}
+
+                  <p className="text-xs leading-relaxed text-slate-400">
+                    {t.productDetail.manualOrderNotice}
+                  </p>
+                </div>
+              </>
+            )}
+
+            {/* Collapsible Prepared Telegram Message Preview & Copy */}
             {!isOutOfStock && (
               <div className="border-t border-slate-800/80 pt-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -349,7 +537,9 @@ export function ProductDetailPage() {
                     {copied ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                        <span className="text-emerald-400">{t.productDetail.copiedMessage}</span>
+                        <span className="text-emerald-400">
+                          {t.productDetail.copiedMessage}
+                        </span>
                       </>
                     ) : (
                       <>
