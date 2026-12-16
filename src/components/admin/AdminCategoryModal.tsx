@@ -85,18 +85,18 @@ export function AdminCategoryModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="category-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7">
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101524] p-4 sm:p-7">
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <h2 id="category-modal-title" className="text-lg font-bold text-white">
+          <h2 id="category-modal-title" className="text-lg font-bold text-white min-w-0 break-words">
             {t.admin.categories.editModalTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.admin.products.cancel}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -109,7 +109,7 @@ export function AdminCategoryModal({
         )}
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 break-words">
             {error}
           </div>
         )}
@@ -125,7 +125,7 @@ export function AdminCategoryModal({
                 required
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -139,7 +139,7 @@ export function AdminCategoryModal({
                 dir="rtl"
                 value={nameAr}
                 onChange={(e) => setNameAr(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -150,7 +150,7 @@ export function AdminCategoryModal({
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -164,33 +164,33 @@ export function AdminCategoryModal({
                 required
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+          <label className="inline-flex min-h-[36px] items-center gap-2.5 text-xs text-slate-300">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="rounded border-slate-700 bg-[#090C15]"
+              className="h-4 w-4 shrink-0 rounded border-slate-700 bg-[#090C15]"
             />
             <span>Active in Storefront (is_active)</span>
           </label>
 
-          <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 border-t border-slate-800 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
             >
               {t.admin.products.cancel}
             </button>
             <button
               type="submit"
               disabled={saving || readOnly}
-              className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
             >
               {t.admin.categories.saveCategory}
             </button>

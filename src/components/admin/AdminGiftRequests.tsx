@@ -146,8 +146,8 @@ export function AdminGiftRequests({
   return (
     <div className="space-y-4">
       {/* Filters toolbar */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
           <Search
             className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-slate-500"
             aria-hidden="true"
@@ -157,7 +157,7 @@ export function AdminGiftRequests({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={ga.requestsSearchPlaceholder}
-            className="h-10 w-full rounded-lg border border-slate-800 bg-[#101524] ps-9 pe-3 text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+            className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#101524] ps-9 pe-3 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -165,7 +165,7 @@ export function AdminGiftRequests({
           value={offerFilter}
           onChange={(e) => setOfferFilter(e.target.value)}
           aria-label={ga.colGift}
-          className="h-10 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+          className="h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-800 bg-[#101524] px-3 text-base sm:text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
         >
           <option value="all">{ga.allOffersFilter}</option>
           {filterOfferOptions.map((opt) => (
@@ -181,7 +181,7 @@ export function AdminGiftRequests({
             setStatusFilter(e.target.value as 'all' | GiftRequestStatus)
           }
           aria-label={ga.colRequestStatus}
-          className="h-10 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+          className="h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-800 bg-[#101524] px-3 text-base sm:text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
         >
           <option value="all">{ga.allStatusesFilter}</option>
           {GIFT_REQUEST_STATUSES.map((st) => (
@@ -195,7 +195,7 @@ export function AdminGiftRequests({
           value={sortOrder}
           onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
           aria-label={ga.colDate}
-          className="h-10 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+          className="h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-800 bg-[#101524] px-3 text-base sm:text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
         >
           <option value="newest">{ga.sortNewest}</option>
           <option value="oldest">{ga.sortOldest}</option>
@@ -204,7 +204,7 @@ export function AdminGiftRequests({
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 hover:border-slate-700"
+          className="inline-flex h-11 sm:h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 hover:border-slate-700"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t.catalog.retry}</span>
@@ -212,13 +212,146 @@ export function AdminGiftRequests({
       </div>
 
       {adminNotesError && (
-        <div className="rounded-xl border border-amber-500/35 bg-amber-950/25 px-4 py-3 text-xs text-amber-200">
+        <div className="rounded-xl border border-amber-500/35 bg-amber-950/25 px-4 py-3 text-xs text-amber-200 break-words">
           {adminNotesError}
         </div>
       )}
 
-      {/* Requests table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
+      {/* Mobile Cards (< 768px) */}
+      <div className="md:hidden space-y-3">
+        {filteredRequests.length === 0 ? (
+          <div className="rounded-xl border border-slate-800/80 bg-[#101524] px-4 py-10 text-center">
+            <p className="text-sm font-semibold text-white">
+              {ga.emptyRequestsTitle}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {ga.emptyRequestsBody}
+            </p>
+          </div>
+        ) : (
+          filteredRequests.map((req) => {
+            const refCode = formatGiftRequestReference(req.id);
+            const giftName =
+              lang === 'ar'
+                ? req.gift_name_ar_snapshot
+                : req.gift_name_en_snapshot;
+            const offer = offersById.get(req.gift_offer_id);
+            const entries = Object.entries(req.request_data);
+            const accountCopyKey = `mob_acct_${req.id}`;
+
+            return (
+              <div
+                key={req.id}
+                className="rounded-xl border border-slate-800/80 bg-[#101524] p-4 space-y-3.5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-semibold text-white break-all">
+                      {refCode}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-white break-words">
+                      {giftName}
+                    </p>
+                  </div>
+                  <GiftStatusLabel status={req.status} />
+                </div>
+
+                <div className="space-y-1 text-xs border-t border-slate-800/70 pt-3">
+                  <p className="font-medium text-white break-words">
+                    {req.customer_profile?.full_name ||
+                      t.admin.ordersManager.noProfileValue}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[11px] text-slate-400 break-all">
+                      {req.account_email}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(accountCopyKey, req.account_email)}
+                      aria-label={`${ga.copyButton} ${req.account_email}`}
+                      className="inline-flex min-h-[28px] items-center justify-center rounded border border-slate-800 bg-[#090C15] px-1.5 text-slate-400 hover:text-white shrink-0"
+                    >
+                      {copiedId === accountCopyKey ? (
+                        <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {entries.length > 0 && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-[#090C15] p-3">
+                    {entries.map(([key, value]) => {
+                      const matchedField = offer?.form_fields.find(
+                        (f) => f.key === key
+                      );
+                      const label = matchedField
+                        ? lang === 'ar'
+                          ? matchedField.label_ar
+                          : matchedField.label_en
+                        : key;
+                      const valCopyKey = `mob_val_${req.id}_${key}`;
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-start justify-between gap-2 text-[11px]"
+                        >
+                          <div className="min-w-0">
+                            <span className="text-slate-500">{label}: </span>
+                            <span className="font-mono text-slate-200 break-all">
+                              {value}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(valCopyKey, value)}
+                            aria-label={`${ga.copyButton} ${value}`}
+                            className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded text-slate-400 hover:bg-slate-800 hover:text-white shrink-0"
+                          >
+                            {copiedId === valCopyKey ? (
+                              <Check
+                                className="h-3 w-3 text-emerald-400"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Copy className="h-3 w-3" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {req.admin_note && (
+                  <p className="text-[11px] text-slate-400 break-words">
+                    <span className="text-slate-500">{ga.colAdminNote}: </span>
+                    {req.admin_note}
+                  </p>
+                )}
+
+                <div className="flex flex-col gap-2.5 border-t border-slate-800/80 pt-3">
+                  <span className="text-[11px] text-slate-500">
+                    {formatDate(req.created_at)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequestId(req.id)}
+                    className="inline-flex min-h-[44px] h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-[#151C30] px-3 text-xs font-semibold text-white transition-colors hover:border-indigo-500/50 hover:bg-[#1B243D]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{ga.manageRequestButton}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (>= 768px) */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800/80 bg-[#101524]">
         <table className="w-full text-start text-xs">
           <thead className="border-b border-slate-800 bg-[#0D1220] text-slate-400">
             <tr>

@@ -107,8 +107,8 @@ export function CustomerLoginPage() {
     : '/account/register';
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-7 sm:p-8 space-y-6">
+    <div className="mx-auto max-w-md px-4 py-8 sm:py-14 sm:px-6">
+      <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-8 space-y-6">
         {!isSupabaseConfigured ? (
           <div className="space-y-3">
             <Database className="h-7 w-7 text-amber-400" aria-hidden="true" />
@@ -145,9 +145,9 @@ export function CustomerLoginPage() {
                     type="button"
                     onClick={handleResendConfirmation}
                     disabled={resending || resendCooldown > 0}
-                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-rose-400/30 bg-rose-950/50 px-3 text-xs font-semibold text-white transition-colors hover:bg-rose-900/50 disabled:opacity-60"
+                    className="inline-flex min-h-[44px] h-11 sm:h-9 w-full items-center justify-center gap-2 rounded-lg border border-rose-400/30 bg-rose-950/50 px-3 text-xs font-semibold text-white transition-colors hover:bg-rose-900/50 disabled:opacity-60"
                   >
-                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       {resending
                         ? t.account.resendingConfirm
@@ -168,7 +168,7 @@ export function CustomerLoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                   <label
                     htmlFor="customer-login-email"
                     className="block text-xs font-semibold text-slate-300"
@@ -193,12 +193,12 @@ export function CustomerLoginPage() {
                       setResendSuccess(false);
                     }
                   }}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                   <label
                     htmlFor="customer-login-password"
                     className="block text-xs font-semibold text-slate-300"
@@ -219,14 +219,14 @@ export function CustomerLoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                className="inline-flex min-h-[44px] h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
               >
                 {submitting ? t.account.signingIn : t.account.signInButton}
               </button>

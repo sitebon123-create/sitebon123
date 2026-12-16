@@ -14,26 +14,26 @@ export function ContactPage() {
       : 'Daily, 09:00 – 23:00 UTC';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-16">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8 space-y-10 sm:space-y-16">
       {/* Header */}
-      <div className="border-b border-slate-800/80 pb-8 max-w-3xl">
-        <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+      <div className="border-b border-slate-800/80 pb-6 sm:pb-8 max-w-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
           {t.contact.pageTitle}
         </h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-400">
+        <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-400">
           {t.contact.pageSubtitle}
         </p>
       </div>
 
       {/* Support Channel + Schedule */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-7 lg:col-span-7 flex flex-col justify-between gap-6">
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
+        <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-7 lg:col-span-7 flex flex-col justify-between gap-6">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-400">
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="font-mono">@{telegramHandle}</span>
             </div>
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-white">
               {t.contact.telegramCardTitle}
             </h2>
             <p className="max-w-xl text-sm leading-relaxed text-slate-400">
@@ -46,17 +46,17 @@ export function ContactPage() {
               href={telegramHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500"
+              className="inline-flex min-h-[48px] h-12 w-full sm:w-auto items-center justify-center gap-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500"
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
+              <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t.contact.telegramButton}</span>
             </a>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-7 lg:col-span-5 space-y-6">
+        <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-7 lg:col-span-5 space-y-5 sm:space-y-6">
           <div className="flex items-center gap-2.5 text-white">
-            <Clock className="h-5 w-5 text-indigo-400" aria-hidden="true" />
+            <Clock className="h-5 w-5 shrink-0 text-indigo-400" aria-hidden="true" />
             <h2 className="text-lg font-semibold">{t.contact.supportHoursTitle}</h2>
           </div>
 
@@ -76,19 +76,19 @@ export function ContactPage() {
       </div>
 
       {/* Ordering Workflow */}
-      <section className="space-y-8">
+      <section className="space-y-6 sm:space-y-8">
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
             {t.contact.orderProcessTitle}
           </h2>
           <p className="text-sm text-slate-400">{t.contact.orderProcessSubtitle}</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
           {t.contact.steps.map((step) => (
             <div
               key={step.title}
-              className="rounded-xl border border-slate-800/80 bg-[#101524] p-6 space-y-2.5"
+              className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 sm:p-6 space-y-2.5"
             >
               <h3 className="text-base font-semibold text-white">{step.title}</h3>
               <p className="text-sm leading-relaxed text-slate-400">

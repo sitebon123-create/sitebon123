@@ -8,11 +8,15 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     background-color: #090c15;
     color: #f8fafc;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html[dir="rtl"] {
@@ -32,6 +36,14 @@
   h3,
   h4 {
     font-family: var(--font-display);
+  }
+
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 

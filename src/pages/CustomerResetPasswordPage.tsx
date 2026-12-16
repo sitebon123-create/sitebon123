@@ -76,8 +76,8 @@ export function CustomerResetPasswordPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-7 sm:p-8 space-y-6">
+    <div className="mx-auto max-w-md px-4 py-8 sm:py-14 sm:px-6">
+      <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-8 space-y-6">
         {!isSupabaseConfigured ? (
           <div className="space-y-3">
             <Database className="h-7 w-7 text-amber-400" aria-hidden="true" />
@@ -140,7 +140,7 @@ export function CustomerResetPasswordPage() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -159,14 +159,14 @@ export function CustomerResetPasswordPage() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                className="inline-flex min-h-[44px] h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
               >
                 {submitting
                   ? t.account.updatingPassword
@@ -212,7 +212,7 @@ export function CustomerResetPasswordPage() {
 
             <form onSubmit={handleRequestReset} className="space-y-4">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                   <label
                     htmlFor="reset-email"
                     className="block text-xs font-semibold text-slate-300"
@@ -231,14 +231,14 @@ export function CustomerResetPasswordPage() {
                   placeholder="name@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                className="inline-flex min-h-[44px] h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
               >
                 {submitting ? t.account.sendingReset : t.account.sendResetButton}
               </button>

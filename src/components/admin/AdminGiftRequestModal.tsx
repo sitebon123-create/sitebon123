@@ -116,21 +116,21 @@ export function AdminGiftRequestModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="gift-request-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7 space-y-6">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101524] p-4 sm:p-7 space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-          <div className="space-y-1">
+        <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
+          <div className="min-w-0 space-y-1">
             <h2
               id="gift-request-modal-title"
-              className="text-lg font-bold text-white"
+              className="text-base sm:text-lg font-bold text-white break-words"
             >
               {ga.requestModalTitle}:{' '}
-              <span className="font-mono text-indigo-300">{refCode}</span>
+              <span className="font-mono text-indigo-300 break-all">{refCode}</span>
             </h2>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-              <span>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-400">
+              <span className="break-words">
                 {lang === 'ar'
                   ? request.gift_name_ar_snapshot
                   : request.gift_name_en_snapshot}
@@ -143,7 +143,7 @@ export function AdminGiftRequestModal({
             type="button"
             onClick={onClose}
             aria-label={t.admin.products.cancel}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -156,7 +156,7 @@ export function AdminGiftRequestModal({
         )}
 
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+          <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 break-words">
             {error}
           </div>
         )}
@@ -174,22 +174,22 @@ export function AdminGiftRequestModal({
             {ga.customerSection}
           </h3>
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{t.admin.ordersManager.customerName}</p>
-              <p className="mt-0.5 font-medium text-white">
+              <p className="mt-0.5 font-medium text-white break-words">
                 {request.customer_profile?.full_name ||
                   t.admin.ordersManager.noProfileValue}
               </p>
               {request.customer_profile?.phone && (
-                <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                <p className="mt-0.5 font-mono text-[11px] text-slate-400 break-all">
                   {request.customer_profile.phone}
                 </p>
               )}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{ga.colAccountEmail}</p>
-              <div className="mt-0.5 flex items-center gap-1.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-slate-200 break-all">
                   {request.account_email}
                 </span>
@@ -199,7 +199,7 @@ export function AdminGiftRequestModal({
                     handleCopy('account_email', request.account_email)
                   }
                   aria-label={`${ga.copyButton} ${request.account_email}`}
-                  className="inline-flex h-6 items-center gap-1 rounded border border-slate-800 bg-[#101524] px-1.5 text-[10px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
+                  className="inline-flex min-h-[32px] h-8 sm:h-7 items-center gap-1 rounded border border-slate-800 bg-[#101524] px-2 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
                 >
                   {copiedKey === 'account_email' ? (
                     <>
@@ -216,9 +216,9 @@ export function AdminGiftRequestModal({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{t.admin.ordersManager.customerId}</p>
-              <p className="mt-0.5 font-mono text-[11px] text-slate-400 truncate">
+              <p className="mt-0.5 font-mono text-[11px] text-slate-400 break-all">
                 {request.user_id}
               </p>
             </div>
@@ -242,7 +242,7 @@ export function AdminGiftRequestModal({
                     className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-500 break-words">
                         {resolveFieldLabel(key)}{' '}
                         <span className="font-mono text-[10px] text-slate-600">
                           ({key})
@@ -256,7 +256,7 @@ export function AdminGiftRequestModal({
                       type="button"
                       onClick={() => handleCopy(copyId, value)}
                       aria-label={`${ga.copyButton} ${value}`}
-                      className="inline-flex h-7 items-center gap-1.5 self-start sm:self-center rounded-md border border-slate-800 bg-[#101524] px-2.5 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
+                      className="inline-flex min-h-[36px] h-9 sm:h-7 items-center gap-1.5 self-start sm:self-center rounded-md border border-slate-800 bg-[#101524] px-2.5 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
                     >
                       {copiedKey === copyId ? (
                         <>
@@ -328,7 +328,7 @@ export function AdminGiftRequestModal({
                 setStatus(e.target.value as GiftRequestStatus);
                 setSaved(false);
               }}
-              className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+              className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60"
             >
               {GIFT_REQUEST_STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -346,7 +346,7 @@ export function AdminGiftRequestModal({
               {ga.adminNoteLabel}
             </label>
             {adminNotesError && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3.5 py-2.5 text-xs text-amber-200">
+              <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3.5 py-2.5 text-xs text-amber-200 break-words">
                 <AlertTriangle
                   className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
                   aria-hidden="true"
@@ -364,22 +364,22 @@ export function AdminGiftRequestModal({
                 setSaved(false);
               }}
               placeholder={ga.adminNotePlaceholder}
-              className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+              className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-base sm:text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
             >
               {t.admin.products.cancel}
             </button>
             <button
               type="submit"
               disabled={saving || readOnly}
-              className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
             >
               {saving ? ga.savingRequest : ga.saveRequestButton}
             </button>

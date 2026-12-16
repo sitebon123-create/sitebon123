@@ -55,15 +55,15 @@ export function StoreLayout({ children }: StoreLayoutProps) {
       {/* Slim Dismissible Announcement Bar */}
       {!announcementDismissed && (
         <div className="border-b border-indigo-500/20 bg-gradient-to-r from-[#11162B] via-[#171A38] to-[#11162B]">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
-            <p className="text-xs font-medium text-slate-200 truncate">
+          <div className="mx-auto flex max-w-7xl items-start sm:items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+            <p className="min-w-0 flex-1 text-xs leading-relaxed font-medium text-slate-200">
               {announcementText}
             </p>
             <button
               type="button"
               onClick={() => setAnnouncementDismissed(true)}
               aria-label={t.nav.closeMenu}
-              className="shrink-0 rounded p-1 text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
+              className="shrink-0 rounded p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -73,11 +73,11 @@ export function StoreLayout({ children }: StoreLayoutProps) {
 
       {/* Clean 3-Zone Top Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090C15]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3.5 sm:px-6 lg:px-8">
           {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
-            className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+            className="min-w-0 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
           >
             <BrandLogo />
           </Link>
@@ -106,11 +106,11 @@ export function StoreLayout({ children }: StoreLayoutProps) {
           </nav>
 
           {/* Zone 3: Language Switcher, Account Entry & Primary Action */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 transition-colors hover:border-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-2.5 sm:px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 transition-colors hover:border-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400"
               aria-label="Switch language"
             >
               <Globe className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
@@ -140,7 +140,7 @@ export function StoreLayout({ children }: StoreLayoutProps) {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
               aria-expanded={mobileMenuOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-[#101524] text-slate-200 md:hidden focus-visible:outline-2 focus-visible:outline-indigo-400"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-800 bg-[#101524] text-slate-200 md:hidden focus-visible:outline-2 focus-visible:outline-indigo-400"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -153,15 +153,15 @@ export function StoreLayout({ children }: StoreLayoutProps) {
 
         {/* Mobile Drawer Navigation */}
         {mobileMenuOpen && (
-          <div className="border-t border-slate-800/80 bg-[#0D1220] md:hidden">
+          <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-slate-800/80 bg-[#0D1220] md:hidden">
             <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
-              {navLinks.map((item) => (
+              {navLinks.slice(0, 2).map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                    `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
                       isActive
                         ? 'bg-indigo-600/15 text-white'
                         : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
@@ -171,79 +171,102 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                   {item.label}
                 </NavLink>
               ))}
-              {user ? (
-                <>
+
+              <div className="my-1.5 border-t border-slate-800/70 pt-1.5 flex flex-col gap-1">
+                {user ? (
+                  <>
+                    <NavLink
+                      to="/account"
+                      end
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600/15 text-white'
+                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                        }`
+                      }
+                    >
+                      {t.nav.account}
+                    </NavLink>
+                    <NavLink
+                      to="/account/orders"
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600/15 text-white'
+                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                        }`
+                      }
+                    >
+                      {t.nav.myOrders}
+                    </NavLink>
+                    <NavLink
+                      to="/account/gifts"
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600/15 text-white'
+                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                        }`
+                      }
+                    >
+                      {t.nav.myGifts}
+                    </NavLink>
+                  </>
+                ) : (
+                  <>
+                    <NavLink
+                      to="/account/login"
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600/15 text-white'
+                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                        }`
+                      }
+                    >
+                      {t.nav.signIn}
+                    </NavLink>
+                    <NavLink
+                      to="/account/register"
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600/15 text-white'
+                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                        }`
+                      }
+                    >
+                      {t.nav.register}
+                    </NavLink>
+                  </>
+                )}
+              </div>
+
+              <div className="my-1.5 border-t border-slate-800/70 pt-1.5 flex flex-col gap-1">
+                {navLinks.slice(2).map((item) => (
                   <NavLink
-                    to="/account"
-                    end
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
                     className={({ isActive }) =>
-                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                      `flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium text-start transition-colors ${
                         isActive
                           ? 'bg-indigo-600/15 text-white'
                           : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
                       }`
                     }
                   >
-                    {t.nav.account}
+                    {item.label}
                   </NavLink>
-                  <NavLink
-                    to="/account/orders"
-                    className={({ isActive }) =>
-                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-indigo-600/15 text-white'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                      }`
-                    }
-                  >
-                    {t.nav.myOrders}
-                  </NavLink>
-                  <NavLink
-                    to="/account/gifts"
-                    className={({ isActive }) =>
-                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-indigo-600/15 text-white'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                      }`
-                    }
-                  >
-                    {t.nav.myGifts}
-                  </NavLink>
-                </>
-              ) : (
-                <>
-                  <NavLink
-                    to="/account/login"
-                    className={({ isActive }) =>
-                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-indigo-600/15 text-white'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                      }`
-                    }
-                  >
-                    {t.nav.signIn}
-                  </NavLink>
-                  <NavLink
-                    to="/account/register"
-                    className={({ isActive }) =>
-                      `rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-indigo-600/15 text-white'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                      }`
-                    }
-                  >
-                    {t.nav.register}
-                  </NavLink>
-                </>
-              )}
+                ))}
+              </div>
+
               <a
                 href={telegramHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-sm font-semibold text-white"
+                className="mt-2 inline-flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-sm font-semibold text-white"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span>{t.nav.orderTelegram}</span>
@@ -269,14 +292,14 @@ export function StoreLayout({ children }: StoreLayoutProps) {
       )}
 
       {/* Main Content */}
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 min-w-0">{children}</main>
 
       {/* Commercial Footer */}
-      <footer className="mt-20 border-t border-slate-800/80 bg-[#0B0F1A]">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+      <footer className="mt-14 sm:mt-20 border-t border-slate-800/80 bg-[#0B0F1A]">
+        <div className="mx-auto max-w-7xl px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10 md:grid-cols-12">
             {/* Brand Column */}
-            <div className="md:col-span-4 space-y-4">
+            <div className="sm:col-span-2 md:col-span-4 space-y-4">
               <BrandLogo />
               <p className="max-w-sm text-sm leading-relaxed text-slate-400">
                 {t.footer.description}
@@ -291,7 +314,7 @@ export function StoreLayout({ children }: StoreLayoutProps) {
               </h3>
               <ul className="space-y-2.5 text-sm text-slate-400">
                 <li>
-                  <Link to="/" className="transition-colors hover:text-white">
+                  <Link to="/" className="inline-block py-0.5 transition-colors hover:text-white">
                     {t.nav.home}
                   </Link>
                 </li>
@@ -386,7 +409,7 @@ export function StoreLayout({ children }: StoreLayoutProps) {
                   href={telegramHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700/80 bg-[#11172A] px-4 text-xs font-semibold text-white transition-colors hover:border-indigo-500/60 hover:bg-[#161E35]"
+                  className="inline-flex min-h-[44px] h-11 sm:h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-[#11172A] px-4 text-xs font-semibold text-white transition-colors hover:border-indigo-500/60 hover:bg-[#161E35]"
                 >
                   <Send className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
                   <span>{t.nav.orderTelegram}</span>
@@ -395,14 +418,14 @@ export function StoreLayout({ children }: StoreLayoutProps) {
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800/70 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+          <div className="mt-10 sm:mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800/70 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
             <p>
               © {new Date().getFullYear()} {STORE_CONFIG.brandName}. {t.footer.rightsReserved}
             </p>
             <button
               type="button"
               onClick={toggleLang}
-              className="text-slate-400 transition-colors hover:text-white"
+              className="min-h-[36px] text-slate-400 transition-colors hover:text-white"
             >
               {t.nav.switchLanguage}
             </button>

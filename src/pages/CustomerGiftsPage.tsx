@@ -130,66 +130,66 @@ export function CustomerGiftsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
+    <div className="mx-auto max-w-5xl px-4 py-7 sm:py-10 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
       {/* Header & Account Sub-Navigation */}
-      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
+      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-5 sm:pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {gc.heading}
           </h1>
           <p className="text-sm text-slate-400">{gc.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <NavLink
             to="/account"
             end
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <User className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navProfile}</span>
           </NavLink>
 
           <NavLink
             to="/account/orders"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Package className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Package className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navOrders}</span>
           </NavLink>
 
           <NavLink
             to="/account/gifts"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Gift className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Gift className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navGifts}</span>
           </NavLink>
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+            className="inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 whitespace-nowrap transition-colors hover:border-slate-700 hover:text-white"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t.nav.signOut}</span>
           </button>
         </div>
@@ -295,15 +295,15 @@ export function CustomerGiftsPage() {
               return (
                 <article
                   key={req.id}
-                  className="rounded-xl border border-slate-800/80 bg-[#101524] p-5 space-y-4"
+                  className="rounded-xl border border-slate-800/80 bg-[#101524] p-4 sm:p-5 space-y-4"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-base font-bold text-white">
+                        <h3 className="text-base font-bold text-white break-words">
                           {giftName}
                         </h3>
-                        <span className="font-mono text-xs text-slate-400">
+                        <span className="font-mono text-xs text-slate-400 break-all">
                           {refCode}
                         </span>
                       </div>
@@ -383,15 +383,15 @@ export function CustomerGiftsPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="customer-gift-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 backdrop-blur-sm"
         >
-          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7 space-y-5">
+          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101524] p-4 sm:p-7 space-y-5">
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div className="space-y-1">
+            <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
+              <div className="min-w-0 space-y-1">
                 <h2
                   id="customer-gift-modal-title"
-                  className="text-lg font-bold text-white"
+                  className="text-base sm:text-lg font-bold text-white break-words"
                 >
                   {lang === 'ar' ? selectedOffer.name_ar : selectedOffer.name_en}
                 </h2>
@@ -400,7 +400,7 @@ export function CustomerGiftsPage() {
                   : selectedOffer.benefit_en) && (
                   <p className="flex items-center gap-1.5 text-xs font-medium text-indigo-300">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
+                    <span className="break-words">
                       {lang === 'ar'
                         ? selectedOffer.benefit_ar
                         : selectedOffer.benefit_en}
@@ -415,7 +415,7 @@ export function CustomerGiftsPage() {
                   setRecentSuccessOfferId(null);
                 }}
                 aria-label={gc.closeModal}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -531,7 +531,7 @@ export function CustomerGiftsPage() {
                         setSelectedOfferId(null);
                         setRecentSuccessOfferId(null);
                       }}
-                      className="h-10 rounded-lg border border-slate-700 px-5 text-xs font-semibold text-slate-200 hover:border-slate-600 hover:text-white"
+                      className="inline-flex min-h-[44px] h-11 sm:h-10 w-full sm:w-auto items-center justify-center rounded-lg border border-slate-700 px-5 text-xs font-semibold text-slate-200 hover:border-slate-600 hover:text-white"
                     >
                       {gc.closeModal}
                     </button>

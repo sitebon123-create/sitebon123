@@ -302,19 +302,19 @@ export function AdminGiftOfferModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="gift-offer-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101524] p-4 sm:p-7">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <h2 id="gift-offer-modal-title" className="text-lg font-bold text-white">
+          <h2 id="gift-offer-modal-title" className="text-lg font-bold text-white min-w-0 break-words">
             {isEditing ? ga.offerModalEditTitle : ga.offerModalCreateTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.admin.products.cancel}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -327,14 +327,14 @@ export function AdminGiftOfferModal({
         )}
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 break-words">
             {error}
           </div>
         )}
 
         <form onSubmit={handleFormSubmit} className="mt-5 space-y-6">
           {/* Image Upload / URL Section */}
-          <div className="rounded-xl border border-slate-800 bg-[#090C15] p-4 space-y-3">
+          <div className="rounded-xl border border-slate-800 bg-[#090C15] p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div className="h-24 w-full sm:w-36 shrink-0 overflow-hidden rounded-lg border border-slate-800 bg-[#101524] flex items-center justify-center">
                 {previewUrl && !previewFailed ? (
@@ -349,12 +349,12 @@ export function AdminGiftOfferModal({
                 )}
               </div>
 
-              <div className="flex-1 space-y-3">
+              <div className="min-w-0 flex-1 space-y-3">
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-white">
                     {ga.offerImageSectionTitle}
                   </p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-400 break-words">
                     {ga.offerImageHelper}
                   </p>
                 </div>
@@ -371,7 +371,7 @@ export function AdminGiftOfferModal({
                     type="button"
                     disabled={readOnly || uploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-600/25 disabled:opacity-45"
+                    className="inline-flex min-h-[40px] h-10 sm:h-9 items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-600/25 disabled:opacity-45"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
@@ -388,7 +388,7 @@ export function AdminGiftOfferModal({
                       type="button"
                       disabled={readOnly || uploading}
                       onClick={handleRemoveImage}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-45"
+                      className="inline-flex min-h-[40px] h-10 sm:h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-45"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.admin.products.removeImage}</span>
@@ -401,7 +401,7 @@ export function AdminGiftOfferModal({
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder={ga.offerImagePlaceholder}
-                  className="h-9 w-full rounded-lg border border-slate-800 bg-[#101524] px-3 font-mono text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#101524] px-3 font-mono text-base sm:text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -418,7 +418,7 @@ export function AdminGiftOfferModal({
                 required
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -432,7 +432,7 @@ export function AdminGiftOfferModal({
                 dir="rtl"
                 value={nameAr}
                 onChange={(e) => setNameAr(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -444,7 +444,7 @@ export function AdminGiftOfferModal({
                 type="text"
                 value={benefitEn}
                 onChange={(e) => setBenefitEn(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -457,7 +457,7 @@ export function AdminGiftOfferModal({
                 dir="rtl"
                 value={benefitAr}
                 onChange={(e) => setBenefitAr(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
@@ -471,7 +471,7 @@ export function AdminGiftOfferModal({
                 rows={3}
                 value={descriptionEn}
                 onChange={(e) => setDescriptionEn(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -484,7 +484,7 @@ export function AdminGiftOfferModal({
                 dir="rtl"
                 value={descriptionAr}
                 onChange={(e) => setDescriptionAr(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
@@ -502,7 +502,7 @@ export function AdminGiftOfferModal({
                 required
                 value={processingTimeHours}
                 onChange={(e) => setProcessingTimeHours(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -517,7 +517,7 @@ export function AdminGiftOfferModal({
                 value={maxRequests}
                 onChange={(e) => setMaxRequests(e.target.value)}
                 placeholder={ga.maxRequestsPlaceholder}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white placeholder:font-sans placeholder:text-xs placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-base sm:text-sm text-white placeholder:font-sans placeholder:text-xs placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -531,15 +531,15 @@ export function AdminGiftOfferModal({
                 required
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 font-mono text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
 
           {/* Dynamic Form Fields Builder */}
-          <div className="rounded-xl border border-slate-800 bg-[#090C15] p-4 space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+          <div className="rounded-xl border border-slate-800 bg-[#090C15] p-3.5 sm:p-4 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h3 className="text-xs font-semibold text-white">
                   {ga.formFieldsSectionTitle}
                 </h3>
@@ -551,7 +551,7 @@ export function AdminGiftOfferModal({
                 type="button"
                 disabled={readOnly}
                 onClick={handleAddField}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-600/25 disabled:opacity-45 shrink-0"
+                className="inline-flex min-h-[40px] h-10 sm:h-8 w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-600/25 disabled:opacity-45 shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{ga.addFieldButton}</span>
@@ -567,19 +567,19 @@ export function AdminGiftOfferModal({
                 {formFields.map((field, idx) => (
                   <div
                     key={field._uid}
-                    className="rounded-lg border border-slate-800/90 bg-[#101524] p-3.5 space-y-3"
+                    className="rounded-lg border border-slate-800/90 bg-[#101524] p-3 sm:p-3.5 space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-800/70 pb-2">
-                      <span className="font-mono text-[11px] font-semibold text-indigo-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2">
+                      <span className="font-mono text-[11px] font-semibold text-indigo-300 break-all">
                         #{idx + 1} {field.key ? `· ${field.key}` : ''}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           disabled={readOnly || idx === 0}
                           onClick={() => handleMoveField(idx, -1)}
                           aria-label="Move field up"
-                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                          className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
                         >
                           <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -588,7 +588,7 @@ export function AdminGiftOfferModal({
                           disabled={readOnly || idx === formFields.length - 1}
                           onClick={() => handleMoveField(idx, 1)}
                           aria-label="Move field down"
-                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                          className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
                         >
                           <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -597,7 +597,7 @@ export function AdminGiftOfferModal({
                           disabled={readOnly}
                           onClick={() => handleRemoveField(field._uid)}
                           aria-label={ga.removeFieldButton}
-                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/15 disabled:opacity-40"
+                          className="inline-flex h-9 sm:h-7 items-center gap-1 rounded px-2.5 sm:px-2 text-[11px] font-medium text-rose-300 hover:bg-rose-500/15 disabled:opacity-40"
                         >
                           <Trash2 className="h-3 w-3" aria-hidden="true" />
                           <span>{ga.removeFieldButton}</span>
@@ -624,7 +624,7 @@ export function AdminGiftOfferModal({
                             })
                           }
                           placeholder="account_email"
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 font-mono text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 font-mono text-base sm:text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
 
@@ -639,15 +639,15 @@ export function AdminGiftOfferModal({
                               type: e.target.value as GiftFormFieldType,
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-base sm:text-xs text-white focus:border-indigo-500 focus:outline-none"
                         >
                           <option value="email">{ga.fieldTypeEmail}</option>
                           <option value="text">{ga.fieldTypeText}</option>
                         </select>
                       </div>
 
-                      <div className="flex items-end pb-1.5">
-                        <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+                      <div className="flex items-end pb-1">
+                        <label className="inline-flex min-h-[36px] items-center gap-2.5 text-xs text-slate-300">
                           <input
                             type="checkbox"
                             checked={field.required}
@@ -656,7 +656,7 @@ export function AdminGiftOfferModal({
                                 required: e.target.checked,
                               })
                             }
-                            className="rounded border-slate-700 bg-[#090C15]"
+                            className="h-4 w-4 shrink-0 rounded border-slate-700 bg-[#090C15]"
                           />
                           <span>{ga.fieldRequiredLabel}</span>
                         </label>
@@ -677,7 +677,7 @@ export function AdminGiftOfferModal({
                               label_en: e.target.value,
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-base sm:text-xs text-white focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
 
@@ -695,7 +695,7 @@ export function AdminGiftOfferModal({
                               label_ar: e.target.value,
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-base sm:text-xs text-white focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
 
@@ -711,7 +711,7 @@ export function AdminGiftOfferModal({
                               placeholder_en: e.target.value,
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-base sm:text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
 
@@ -728,7 +728,7 @@ export function AdminGiftOfferModal({
                               placeholder_ar: e.target.value,
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                          className="h-10 sm:h-9 w-full rounded-lg border border-slate-800 bg-[#090C15] px-2.5 text-base sm:text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -740,30 +740,30 @@ export function AdminGiftOfferModal({
 
           {/* Active toggle */}
           <div className="flex flex-wrap items-center gap-6 pt-1 text-xs text-slate-300">
-            <label className="inline-flex items-center gap-2">
+            <label className="inline-flex min-h-[36px] items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
-                className="rounded border-slate-700 bg-[#090C15]"
+                className="h-4 w-4 shrink-0 rounded border-slate-700 bg-[#090C15]"
               />
               <span>{ga.isActiveLabel}</span>
             </label>
           </div>
 
           {/* Footer actions */}
-          <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 border-t border-slate-800 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
             >
               {t.admin.products.cancel}
             </button>
             <button
               type="submit"
               disabled={saving || uploading || readOnly}
-              className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
             >
               {isEditing ? ga.updateOfferButton : ga.saveOfferButton}
             </button>

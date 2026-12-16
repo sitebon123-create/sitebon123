@@ -65,6 +65,25 @@ export interface TranslationDictionary {
     ctaBannerTitle: string;
     ctaBannerSubtitle: string;
     ctaBannerButton: string;
+    betaAnnouncement: {
+      badge: string;
+      title: string;
+      intro: string;
+      paymentTitle: string;
+      paymentDescription: string;
+      productsTitle: string;
+      productsDescription: string;
+      giftsTitle: string;
+      giftsDescription: string;
+      primaryCta: string;
+      telegramCta: string;
+    };
+    welcomeGiftCta: {
+      badge: string;
+      title: string;
+      description: string;
+      button: string;
+    };
   };
   catalog: {
     pageTitle: string;
@@ -687,6 +706,30 @@ export const translations: Record<Language, TranslationDictionary> = {
       ctaBannerSubtitle:
         'Message our fulfillment desk directly on Telegram for multi-seat pricing, annual renewals, or custom software requests.',
       ctaBannerButton: 'Message @BURAQFLOW',
+      betaAnnouncement: {
+        badge: 'STORE IN BETA',
+        title: 'Welcome to BuraqFlow!',
+        intro:
+          "We're continuously improving your experience and expanding our digital services.",
+        paymentTitle: 'Payment Methods',
+        paymentDescription:
+          'Orders, confirmation, and payment are currently coordinated manually through our official Telegram support. Multiple payment methods are coming soon.',
+        productsTitle: 'New Products Coming Soon',
+        productsDescription:
+          "We're working on adding more digital subscriptions and services to our catalog.",
+        giftsTitle: 'Complimentary Welcome Gifts!',
+        giftsDescription:
+          'Create your free account and enjoy the complimentary gifts available to BuraqFlow members.',
+        primaryCta: 'Create Free Account',
+        telegramCta: 'Contact Us on Telegram',
+      },
+      welcomeGiftCta: {
+        badge: '🎁 FREE WELCOME GIFT',
+        title: 'Sign Up Now & Get Your Free Gift!',
+        description:
+          'Join BuraqFlow and enjoy the complimentary gifts available to our members.',
+        button: 'Sign Up Now',
+      },
     },
     catalog: {
       pageTitle: 'Digital Catalog',
@@ -1369,6 +1412,28 @@ export const translations: Record<Language, TranslationDictionary> = {
       ctaBannerSubtitle:
         'راسل فريق التنفيذ مباشرة على تيليجرام للحصول على تسعير خاص للمقاعد المتعددة أو التجديدات السنوية أو البرامج غير المدرجة.',
       ctaBannerButton: 'تواصل مع @BURAQFLOW',
+      betaAnnouncement: {
+        badge: 'المتجر في المرحلة التجريبية',
+        title: 'مرحباً بك في BuraqFlow!',
+        intro: 'نعمل باستمرار على تطوير تجربتك وتوسيع خدماتنا الرقمية.',
+        paymentTitle: 'وسائل الدفع',
+        paymentDescription:
+          'حالياً يتم تنسيق الطلبات والتأكيد والدفع يدوياً عبر تيليجرام الرسمي. وسائل دفع متعددة ستتوفر قريباً.',
+        productsTitle: 'منتجات جديدة قريباً',
+        productsDescription:
+          'نعمل على إضافة المزيد من الاشتراكات والخدمات الرقمية إلى متجرنا.',
+        giftsTitle: 'هدايا ترحيبية مجانية!',
+        giftsDescription:
+          'أنشئ حسابك واستفد من الهدايا المجانية المتاحة لأعضاء BuraqFlow.',
+        primaryCta: 'إنشاء حساب مجاني',
+        telegramCta: 'التواصل عبر تيليجرام',
+      },
+      welcomeGiftCta: {
+        badge: '🎁 هدية ترحيبية مجانية',
+        title: 'سجّل الآن واحصل على هديتك مجاناً!',
+        description: 'انضم إلى BuraqFlow واستفد من الهدايا المجانية المتاحة لأعضائنا.',
+        button: 'سجّل الآن',
+      },
     },
     catalog: {
       pageTitle: 'كتالوج المنتجات الرقمية',

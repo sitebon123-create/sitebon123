@@ -123,16 +123,16 @@ export function AdminOrderModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#101524] p-6 sm:p-7 space-y-6">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101524] p-4 sm:p-7 space-y-5 sm:space-y-6">
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-          <div className="space-y-1">
-            <h2 id="order-modal-title" className="text-lg font-bold text-white">
-              {om.modalTitle}: <span className="font-mono">{order.order_number}</span>
+        <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
+          <div className="min-w-0 space-y-1">
+            <h2 id="order-modal-title" className="text-base sm:text-lg font-bold text-white break-words">
+              {om.modalTitle}: <span className="font-mono break-all">{order.order_number}</span>
             </h2>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-400">
               <span>{formatDate(order.created_at)}</span>
               <span aria-hidden="true">·</span>
               <OrderStatusLabel status={order.status} />
@@ -142,7 +142,7 @@ export function AdminOrderModal({
             type="button"
             onClick={onClose}
             aria-label={t.admin.products.cancel}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -155,7 +155,7 @@ export function AdminOrderModal({
         )}
 
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+          <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 break-words">
             {error}
           </div>
         )}
@@ -171,13 +171,13 @@ export function AdminOrderModal({
         <div className="rounded-xl border border-slate-800 bg-[#090C15] p-4 space-y-3">
           <h3 className="text-xs font-semibold text-slate-400">{om.customerSection}</h3>
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{om.customerName}</p>
-              <p className="mt-0.5 font-medium text-white">{resolvedFullName}</p>
+              <p className="mt-0.5 font-medium text-white break-words">{resolvedFullName}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{om.customerEmail}</p>
-              <div className="mt-0.5 flex items-center gap-1.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 {resolvedEmail ? (
                   <>
                     <span className="font-mono text-slate-200 break-all">
@@ -187,7 +187,7 @@ export function AdminOrderModal({
                       type="button"
                       onClick={handleCopyEmail}
                       aria-label={`${om.copyButton} ${resolvedEmail}`}
-                      className="inline-flex h-6 items-center gap-1 rounded border border-slate-800 bg-[#101524] px-1.5 text-[10px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
+                      className="inline-flex min-h-[32px] h-8 sm:h-7 items-center gap-1 rounded border border-slate-800 bg-[#101524] px-2 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
                     >
                       {copiedEmail ? (
                         <>
@@ -207,13 +207,13 @@ export function AdminOrderModal({
                 )}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{om.customerPhone}</p>
-              <p className="mt-0.5 font-mono text-slate-200">{resolvedPhone}</p>
+              <p className="mt-0.5 font-mono text-slate-200 break-all">{resolvedPhone}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-slate-500">{om.customerId}</p>
-              <p className="mt-0.5 font-mono text-[11px] text-slate-400 truncate">
+              <p className="mt-0.5 font-mono text-[11px] text-slate-400 break-all">
                 {order.customer_user_id}
               </p>
             </div>
@@ -227,7 +227,7 @@ export function AdminOrderModal({
             {order.items.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-11 w-14 shrink-0 overflow-hidden rounded border border-slate-800">
@@ -238,12 +238,12 @@ export function AdminOrderModal({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">
+                    <p className="text-xs font-semibold text-white break-words">
                       {lang === 'ar'
                         ? item.product_name_ar_snapshot
                         : item.product_name_en_snapshot}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 truncate">
+                    <p className="mt-0.5 text-[11px] text-slate-500 break-words">
                       {lang === 'ar'
                         ? item.product_name_en_snapshot
                         : item.product_name_ar_snapshot}
@@ -253,14 +253,14 @@ export function AdminOrderModal({
                     </p>
                   </div>
                 </div>
-                <div className="text-end font-mono text-xs font-semibold text-white font-tabular shrink-0">
+                <div className="text-start sm:text-end font-mono text-xs font-semibold text-white font-tabular shrink-0">
                   {formatCurrency(item.line_total, item.currency)}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-6 px-1 text-xs">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-6 px-1 text-xs">
             <div className="text-slate-400">
               <span>{om.subtotalLabel}: </span>
               <span className="font-mono text-slate-200 font-tabular">
@@ -279,7 +279,7 @@ export function AdminOrderModal({
         {/* Customer Note (Read-Only) */}
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-slate-400">{om.customerNoteLabel}</p>
-          <div className="rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs leading-relaxed text-slate-300 whitespace-pre-line">
+          <div className="rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs leading-relaxed text-slate-300 whitespace-pre-line break-words">
             {order.customer_note || (
               <span className="text-slate-500">{om.noCustomerNote}</span>
             )}
@@ -306,7 +306,7 @@ export function AdminOrderModal({
                 setStatus(e.target.value as OrderStatus);
                 setSaved(false);
               }}
-              className="h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+              className="h-11 sm:h-10 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60"
             >
               {ORDER_STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -324,7 +324,7 @@ export function AdminOrderModal({
               {om.adminNoteLabel}
             </label>
             {adminNotesError && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3.5 py-2.5 text-xs text-amber-200">
+              <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3.5 py-2.5 text-xs text-amber-200 break-words">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                 <span>{adminNotesError}</span>
               </div>
@@ -339,22 +339,22 @@ export function AdminOrderModal({
                 setSaved(false);
               }}
               placeholder={om.adminNotePlaceholder}
-              className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+              className="w-full rounded-lg border border-slate-800 bg-[#090C15] p-3 text-base sm:text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg border border-slate-700 px-4 text-xs font-semibold text-slate-300 hover:text-white"
             >
               {t.admin.products.cancel}
             </button>
             <button
               type="submit"
               disabled={saving || readOnly}
-              className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+              className="min-h-[44px] h-11 sm:h-10 w-full sm:w-auto rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
             >
               {saving ? om.saving : om.saveChanges}
             </button>

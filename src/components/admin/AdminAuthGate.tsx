@@ -56,36 +56,36 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
     <div className="min-h-screen flex flex-col bg-[#090C15] text-slate-100">
       {/* Top Minimal Header */}
       <header className="border-b border-slate-800/80 bg-[#0B0F1A]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" className="inline-flex items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-3.5 sm:gap-4 sm:px-6">
+          <Link to="/" className="inline-flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandLogo />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-200 hover:border-slate-700"
+              className="inline-flex min-h-[40px] h-10 sm:h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-2.5 sm:px-3 text-xs font-medium text-slate-200 hover:border-slate-700"
             >
-              <Globe className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+              <Globe className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
               <span>{t.nav.switchLanguage}</span>
             </button>
             <Link
               to="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 text-xs font-medium text-slate-300 hover:text-white"
+              className="inline-flex min-h-[40px] h-10 sm:h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-2.5 sm:px-3 text-xs font-medium text-slate-300 hover:text-white"
             >
               <ArrowLeft
-                className={`h-3.5 w-3.5 ${isRtl ? 'rotate-180' : ''}`}
+                className={`h-3.5 w-3.5 shrink-0 ${isRtl ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
-              <span>{t.admin.backToStore}</span>
+              <span className="max-[359px]:hidden">{t.admin.backToStore}</span>
             </Link>
           </div>
         </div>
       </header>
 
       {/* Main Gate Card */}
-      <main className="flex flex-1 items-center justify-center px-4 py-14">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800/80 bg-[#101524] p-7 sm:p-8 space-y-6">
+      <main className="flex flex-1 items-center justify-center px-3.5 py-8 sm:px-4 sm:py-14">
+        <div className="w-full max-w-md rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-8 space-y-6">
           {!isSupabaseConfigured ? (
             /* Case 1: Supabase env vars missing */
             <>
@@ -100,17 +100,17 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
               </div>
 
               {supabaseEnv.issues.length > 0 && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-950/25 p-3 text-xs text-rose-200 space-y-1">
+                <div className="rounded-lg border border-rose-500/30 bg-rose-950/25 p-3 text-xs text-rose-200 space-y-1 break-words">
                   {supabaseEnv.issues.map((issue) => (
                     <p key={issue}>{issue}</p>
                   ))}
                 </div>
               )}
 
-              <div className="rounded-lg border border-slate-800 bg-[#090C15] p-4 font-mono text-xs text-slate-300 space-y-1.5">
+              <div className="overflow-x-auto rounded-lg border border-slate-800 bg-[#090C15] p-3.5 sm:p-4 font-mono text-xs text-slate-300 space-y-1.5">
                 <p className="text-slate-500"># .env.local</p>
-                <p>VITE_SUPABASE_URL=&quot;https://...supabase.co&quot;</p>
-                <p>VITE_SUPABASE_ANON_KEY=&quot;eyJ...&quot;</p>
+                <p className="break-all">VITE_SUPABASE_URL=&quot;https://...supabase.co&quot;</p>
+                <p className="break-all">VITE_SUPABASE_ANON_KEY=&quot;eyJ...&quot;</p>
               </div>
 
               <div className="space-y-3 pt-1">
@@ -148,7 +148,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
               <div className="rounded-lg border border-slate-800 bg-[#090C15] px-4 py-3 text-xs text-slate-300 space-y-1">
                 <div>
                   <span className="text-slate-500">Account: </span>
-                  <span className="font-mono">{user.email}</span>
+                  <span className="font-mono break-all">{user.email}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Status: </span>
@@ -176,7 +176,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
               </div>
 
               {(localError || authError) && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+                <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200 break-words">
                   {localError || authError}
                 </div>
               )}
@@ -196,7 +196,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
@@ -214,7 +214,7 @@ export function AdminAuthGate({ onEnterReadOnlyPreview }: AdminAuthGateProps) {
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 

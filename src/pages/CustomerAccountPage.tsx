@@ -85,74 +85,74 @@ export function CustomerAccountPage() {
     : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-7 sm:py-10 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
       {/* Header & Account Sub-Navigation */}
-      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
+      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-5 sm:pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {t.account.title}
           </h1>
           <p className="text-sm text-slate-400">{t.account.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <NavLink
             to="/account"
             end
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <User className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navProfile}</span>
           </NavLink>
 
           <NavLink
             to="/account/orders"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Package className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Package className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navOrders}</span>
           </NavLink>
 
           <NavLink
             to="/account/gifts"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Gift className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Gift className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navGifts}</span>
           </NavLink>
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+            className="inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 whitespace-nowrap transition-colors hover:border-slate-700 hover:text-white"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t.nav.signOut}</span>
           </button>
         </div>
       </div>
 
       {/* Profile Form Card */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-4 space-y-3">
+      <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-4 space-y-2.5 sm:space-y-3">
           <h2 className="text-lg font-semibold text-white">
             {t.account.profileHeading}
           </h2>
@@ -160,15 +160,15 @@ export function CustomerAccountPage() {
             {t.account.profileSubtitle}
           </p>
           {formattedCreatedAt && (
-            <div className="pt-2 text-xs text-slate-500">
+            <div className="pt-1 sm:pt-2 text-xs text-slate-500">
               <span>{t.account.memberSinceLabel}: </span>
               <span className="font-mono text-slate-300">{formattedCreatedAt}</span>
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-8">
-          <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-6 sm:p-7 space-y-5">
+        <div className="min-w-0 lg:col-span-8">
+          <div className="rounded-2xl border border-slate-800/80 bg-[#101524] p-5 sm:p-7 space-y-5">
             {error && (
               <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
                 {error}
@@ -191,7 +191,7 @@ export function CustomerAccountPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <label
                       htmlFor="profile-email"
                       className="block text-xs font-semibold text-slate-300"
@@ -208,7 +208,7 @@ export function CustomerAccountPage() {
                     value={user?.email ?? ''}
                     readOnly
                     disabled
-                    className="h-11 w-full rounded-lg border border-slate-800/70 bg-[#090C15]/70 px-3.5 font-mono text-sm text-slate-400 cursor-not-allowed"
+                    className="h-11 w-full rounded-lg border border-slate-800/70 bg-[#090C15]/70 px-3.5 font-mono text-base sm:text-sm text-slate-400 cursor-not-allowed"
                   />
                 </div>
 
@@ -228,12 +228,12 @@ export function CustomerAccountPage() {
                       setFullName(e.target.value);
                       setSavedNotice(false);
                     }}
-                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <label
                       htmlFor="profile-phone"
                       className="block text-xs font-semibold text-slate-300"
@@ -252,7 +252,7 @@ export function CustomerAccountPage() {
                       setPhone(e.target.value);
                       setSavedNotice(false);
                     }}
-                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-base sm:text-sm text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
@@ -260,7 +260,7 @@ export function CustomerAccountPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                    className="inline-flex min-h-[44px] h-11 w-full sm:w-auto items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
                   >
                     {saving ? t.account.savingProfile : t.account.saveProfileButton}
                   </button>

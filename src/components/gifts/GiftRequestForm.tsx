@@ -137,7 +137,7 @@ export function GiftRequestForm({ offer, onSuccess }: GiftRequestFormProps) {
                   }}
                   placeholder={placeholder}
                   aria-invalid={Boolean(errType)}
-                  className={`h-11 w-full rounded-lg border bg-[#090C15] px-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none ${
+                  className={`h-11 w-full rounded-lg border bg-[#090C15] px-3.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:outline-none ${
                     errType
                       ? 'border-rose-500/60 focus:border-rose-400'
                       : 'border-slate-800 focus:border-indigo-500'
@@ -159,9 +159,9 @@ export function GiftRequestForm({ offer, onSuccess }: GiftRequestFormProps) {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+          className="inline-flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-sm font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
         >
-          <Send className="h-4 w-4" aria-hidden="true" />
+          <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {submitting ? gc.submittingRequest : gc.submitRequestButton}
           </span>

@@ -67,74 +67,74 @@ export function CustomerOrdersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-7 sm:py-10 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
       {/* Header & Account Sub-Navigation */}
-      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
+      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-5 sm:pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {t.account.ordersHeading}
           </h1>
           <p className="text-sm text-slate-400">{t.account.ordersSubtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <NavLink
             to="/account"
             end
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <User className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navProfile}</span>
           </NavLink>
 
           <NavLink
             to="/account/orders"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Package className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Package className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navOrders}</span>
           </NavLink>
 
           <NavLink
             to="/account/gifts"
             className={({ isActive }) =>
-              `inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              `inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive
                   ? 'bg-indigo-600/20 text-white border border-indigo-500/40'
                   : 'border border-slate-800 bg-[#101524] text-slate-300 hover:text-white'
               }`
             }
           >
-            <Gift className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Gift className="h-3.5 w-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
             <span>{t.account.navGifts}</span>
           </NavLink>
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+            className="inline-flex min-h-[44px] h-11 sm:h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-medium text-slate-300 whitespace-nowrap transition-colors hover:border-slate-700 hover:text-white"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t.nav.signOut}</span>
           </button>
         </div>
       </div>
 
       {/* Manual Process Notice */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-[#101524] px-5 py-3.5 text-xs text-slate-300">
-        <span>{t.account.manualProcessReminder}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-[#101524] px-4 sm:px-5 py-3.5 text-xs text-slate-300">
+        <span className="min-w-0 flex-1 leading-relaxed">{t.account.manualProcessReminder}</span>
         <button
           type="button"
           onClick={loadOrders}
@@ -208,17 +208,17 @@ export function CustomerOrdersPage() {
                 className="overflow-hidden rounded-xl border border-slate-800/80 bg-[#101524]"
               >
                 {/* Order Summary Row */}
-                <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-8">
-                    <div>
+                <div className="flex flex-col gap-4 p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-8">
+                    <div className="min-w-0">
                       <p className="text-[11px] text-slate-500">
                         {t.productDetail.orderNumberLabel}
                       </p>
-                      <p className="font-mono text-sm font-semibold text-white">
+                      <p className="font-mono text-sm font-semibold text-white break-all">
                         {order.order_number}
                       </p>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] text-slate-500">
                         {t.account.orderDateLabel}
                       </p>
@@ -226,7 +226,7 @@ export function CustomerOrdersPage() {
                         {formatDate(order.created_at)}
                       </p>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] text-slate-500">
                         {t.productDetail.orderStatusLabel}
                       </p>
@@ -234,7 +234,7 @@ export function CustomerOrdersPage() {
                         <OrderStatusLabel status={order.status} />
                       </div>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] text-slate-500">
                         {t.account.orderTotalLabel}
                       </p>
@@ -249,7 +249,7 @@ export function CustomerOrdersPage() {
                     onClick={() =>
                       setExpandedOrderId((prev) => (prev === order.id ? null : order.id))
                     }
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-indigo-500/40 hover:text-white shrink-0"
+                    className="inline-flex min-h-[44px] h-11 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-[#090C15] px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-indigo-500/40 hover:text-white shrink-0"
                   >
                     <span>
                       {isExpanded ? t.account.hideDetails : t.account.viewDetails}
@@ -264,7 +264,7 @@ export function CustomerOrdersPage() {
 
                 {/* Expanded Order Details & Item Snapshots */}
                 {isExpanded && (
-                  <div className="border-t border-slate-800/80 bg-[#0C101C] p-5 space-y-5">
+                  <div className="border-t border-slate-800/80 bg-[#0C101C] p-4 sm:p-5 space-y-4 sm:space-y-5">
                     <div className="space-y-3">
                       <h3 className="text-xs font-semibold text-slate-400">
                         {t.account.orderItemsHeading}
@@ -333,9 +333,9 @@ export function CustomerOrdersPage() {
                         href={telegramUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500"
+                        className="inline-flex min-h-[44px] h-11 sm:h-9 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-xs font-semibold text-white transition-all hover:from-indigo-500 hover:to-violet-500"
                       >
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{t.account.contactSupportOrder}</span>
                       </a>
                     </div>

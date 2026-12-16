@@ -134,10 +134,10 @@ export function ProductsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
       {/* Page Header */}
-      <div className="border-b border-slate-800/80 pb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+      <div className="border-b border-slate-800/80 pb-6 sm:pb-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
           {t.catalog.pageTitle}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
@@ -218,18 +218,18 @@ export function ProductsPage() {
           {totalPages > 1 && (
             <nav
               aria-label="Pagination"
-              className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-6"
+              className="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800/80 pt-6"
             >
               <span className="font-mono text-xs text-slate-400 font-tabular">
                 {t.catalog.pageOf} {page} / {totalPages}
               </span>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => handlePageChange(page - 1)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex min-h-[44px] h-11 sm:h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 sm:px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft
                     className={`h-4 w-4 ${isRtl ? 'rotate-180' : ''}`}
@@ -246,7 +246,7 @@ export function ProductsPage() {
                       type="button"
                       aria-current={active ? 'page' : undefined}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-lg font-mono text-xs font-semibold font-tabular transition-colors ${
+                      className={`inline-flex min-h-[44px] h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-lg font-mono text-xs font-semibold font-tabular transition-colors ${
                         active
                           ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white'
                           : 'border border-slate-800 bg-[#101524] text-slate-300 hover:border-slate-700 hover:text-white'
@@ -261,7 +261,7 @@ export function ProductsPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => handlePageChange(page + 1)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex min-h-[44px] h-11 sm:h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#101524] px-3 sm:px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span>{t.catalog.nextPage}</span>
                   <ChevronRight
