@@ -202,12 +202,22 @@ export function AdminPage() {
     return workspace.orders.filter((ord) => {
       const matchesStatus =
         orderStatusFilter === 'all' || ord.status === orderStatusFilter;
-      const customerName = ord.customer_profile?.full_name?.toLowerCase() ?? '';
-      const customerPhone = ord.customer_profile?.phone?.toLowerCase() ?? '';
+      const customerName = (
+        ord.customer_full_name ??
+        ord.customer_profile?.full_name ??
+        ''
+      ).toLowerCase();
+      const customerEmail = ord.customer_email?.toLowerCase() ?? '';
+      const customerPhone = (
+        ord.customer_phone ??
+        ord.customer_profile?.phone ??
+        ''
+      ).toLowerCase();
       const matchesText =
         !q ||
         ord.order_number.toLowerCase().includes(q) ||
         customerName.includes(q) ||
+        customerEmail.includes(q) ||
         customerPhone.includes(q);
       return matchesStatus && matchesText;
     });
@@ -928,12 +938,18 @@ export function AdminPage() {
                                 </td>
                                 <td className="px-4 py-3">
                                   <div className="font-medium text-white truncate max-w-[180px]">
-                                    {ord.customer_profile?.full_name ||
+                                    {ord.customer_full_name ||
+                                      ord.customer_profile?.full_name ||
                                       t.admin.ordersManager.noProfileValue}
                                   </div>
-                                  {ord.customer_profile?.phone && (
+                                  {ord.customer_email && (
+                                    <div className="font-mono text-[11px] text-slate-300 truncate max-w-[200px]">
+                                      {ord.customer_email}
+                                    </div>
+                                  )}
+                                  {(ord.customer_phone || ord.customer_profile?.phone) && (
                                     <div className="font-mono text-[11px] text-slate-400">
-                                      {ord.customer_profile.phone}
+                                      {ord.customer_phone || ord.customer_profile?.phone}
                                     </div>
                                   )}
                                 </td>

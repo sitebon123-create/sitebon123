@@ -94,9 +94,12 @@ export interface CustomerOrderRecord {
   items: OrderItem[];
 }
 
-/** Admin order projection: enriches order data with notes loaded via `get_admin_order_notes` RPC. */
+/** Admin order projection: enriches order data with notes and customer details loaded via admin-only RPCs. */
 export interface AdminOrderRecord extends CustomerOrderRecord {
   admin_note: string | null;
+  customer_email: string | null;
+  customer_full_name: string | null;
+  customer_phone: string | null;
   customer_profile?: CustomerProfile | null;
 }
 
@@ -164,7 +167,7 @@ export interface CategoryUpdateInput {
 
 export interface AdminOrderUpdateInput {
   status: OrderStatus;
-  admin_note?: string | null;
+  admin_note?: string;
 }
 
 export function deriveStockStatus(stockQuantity: number): StockStatus {

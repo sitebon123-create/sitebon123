@@ -317,9 +317,12 @@ export interface TranslationDictionary {
       modalTitle: string;
       customerSection: string;
       customerName: string;
+      customerEmail: string;
       customerPhone: string;
       customerId: string;
       noProfileValue: string;
+      copyButton: string;
+      copiedLabel: string;
       itemsSection: string;
       customerNoteLabel: string;
       noCustomerNote: string;
@@ -972,9 +975,12 @@ export const translations: Record<Language, TranslationDictionary> = {
         modalTitle: 'Manage Order',
         customerSection: 'Customer Information',
         customerName: 'Full Name',
+        customerEmail: 'BuraqFlow Account Email',
         customerPhone: 'Phone',
         customerId: 'Customer User ID',
         noProfileValue: 'Not provided',
+        copyButton: 'Copy',
+        copiedLabel: 'Copied',
         itemsSection: 'Ordered Items (Price Snapshots)',
         customerNoteLabel: 'Customer Note',
         noCustomerNote: 'No customer note provided.',
@@ -1651,9 +1657,12 @@ export const translations: Record<Language, TranslationDictionary> = {
         modalTitle: 'إدارة الطلب',
         customerSection: 'بيانات العميل',
         customerName: 'الاسم الكامل',
+        customerEmail: 'بريد حساب BuraqFlow',
         customerPhone: 'رقم الهاتف',
         customerId: 'معرّف المستخدم',
-        noProfileValue: 'غير محدد',
+        noProfileValue: 'Not provided',
+        copyButton: 'نسخ',
+        copiedLabel: 'تم النسخ',
         itemsSection: 'المنتجات المطلوبة (لقطات الأسعار)',
         customerNoteLabel: 'ملاحظة العميل',
         noCustomerNote: 'لا توجد ملاحظة من العميل.',

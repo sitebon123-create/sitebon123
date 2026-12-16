@@ -10,6 +10,7 @@
  * - public.gift_requests
  * - RPC: public.create_customer_order(p_items jsonb, p_customer_note text)
  * - RPC: public.get_admin_order_notes()
+ * - RPC: public.get_admin_order_customer_details()
  * - RPC: public.create_gift_request(p_gift_offer_id uuid, p_request_data jsonb)
  * - RPC: public.get_admin_gift_request_notes()
  * - storage bucket: product-images
@@ -345,6 +346,16 @@ export interface Database {
         Returns: {
           order_id: string;
           admin_note: string | null;
+        }[];
+      };
+      get_admin_order_customer_details: {
+        Args: Record<string, never>;
+        Returns: {
+          order_id: string;
+          customer_user_id: string;
+          customer_email: string | null;
+          customer_full_name: string | null;
+          customer_phone: string | null;
         }[];
       };
       create_gift_request: {

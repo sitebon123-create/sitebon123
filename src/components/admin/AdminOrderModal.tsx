@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Copy, X } from 'lucide-react';
 import { formatCurrency } from '../../config/store';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -37,6 +37,7 @@ export function AdminOrderModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   const notesUnavailable = Boolean(adminNotesError);
 
@@ -44,6 +45,29 @@ export function AdminOrderModal({
     setStatus(order.status);
     setAdminNote(order.admin_note ?? '');
   }, [order.id, order.status, order.admin_note]);
+
+  const resolvedFullName =
+    order.customer_full_name?.trim() ||
+    order.customer_profile?.full_name?.trim() ||
+    om.noProfileValue;
+  const resolvedEmail = order.customer_email?.trim() || null;
+  const resolvedPhone =
+    order.customer_phone?.trim() ||
+    order.customer_profile?.phone?.trim() ||
+    om.noProfileValue;
+
+  async function handleCopyEmail() {
+    if (!resolvedEmail) return;
+    try {
+      await navigator.clipboard.writeText(resolvedEmail);
+      setCopiedEmail(true);
+      window.setTimeout(() => {
+        setCopiedEmail(false);
+      }, 1600);
+    } catch {
+      // Clipboard API unavailable in restricted context
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,10 +80,17 @@ export function AdminOrderModal({
     setError(null);
     setSaved(false);
 
-    // If internal notes failed to load from get_admin_order_notes, omit admin_note so existing notes are preserved.
-    const payload: AdminOrderUpdateInput = notesUnavailable
-      ? { status }
-      : { status, admin_note: adminNote.trim() || null };
+    const initialNote = (order.admin_note ?? '').trim();
+    const nextNote = adminNote.trim();
+    const noteChanged = nextNote !== initialNote;
+
+    // If internal notes failed to load from get_admin_order_notes or the note did not change,
+    // omit admin_note so existing notes are preserved untouched.
+    // When sending admin_note (including empty/cleared), send '' instead of null because orders.admin_note is NOT NULL.
+    const payload: AdminOrderUpdateInput =
+      notesUnavailable || !noteChanged
+        ? { status }
+        : { status, admin_note: nextNote };
 
     const res = await onSubmit(order.id, payload);
 
@@ -139,18 +170,46 @@ export function AdminOrderModal({
         {/* Customer Info */}
         <div className="rounded-xl border border-slate-800 bg-[#090C15] p-4 space-y-3">
           <h3 className="text-xs font-semibold text-slate-400">{om.customerSection}</h3>
-          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
             <div>
               <p className="text-slate-500">{om.customerName}</p>
-              <p className="mt-0.5 font-medium text-white">
-                {order.customer_profile?.full_name || om.noProfileValue}
-              </p>
+              <p className="mt-0.5 font-medium text-white">{resolvedFullName}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">{om.customerEmail}</p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                {resolvedEmail ? (
+                  <>
+                    <span className="font-mono text-slate-200 break-all">
+                      {resolvedEmail}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      aria-label={`${om.copyButton} ${resolvedEmail}`}
+                      className="inline-flex h-6 items-center gap-1 rounded border border-slate-800 bg-[#101524] px-1.5 text-[10px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white shrink-0"
+                    >
+                      {copiedEmail ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                          <span className="text-emerald-300">{om.copiedLabel}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          <span>{om.copyButton}</span>
+                        </>
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-slate-400">{om.noProfileValue}</span>
+                )}
+              </div>
             </div>
             <div>
               <p className="text-slate-500">{om.customerPhone}</p>
-              <p className="mt-0.5 font-mono text-slate-200">
-                {order.customer_profile?.phone || om.noProfileValue}
-              </p>
+              <p className="mt-0.5 font-mono text-slate-200">{resolvedPhone}</p>
             </div>
             <div>
               <p className="text-slate-500">{om.customerId}</p>
